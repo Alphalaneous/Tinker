@@ -6,6 +6,7 @@
 - <c-dddddd>Fix buttons becoming misaligned if UI is shown too late</c>
 - <c-dddddd>Fix Objects to Camera button aligning all objects to the grid instead of the whole selection relative to it</c>
 - <c-dddddd>Add option to disable Restart Keybind in Editor</c>
+- <c-dddddd>Add macOS support</c>
 
 # 1.2.0-beta.10
 - <c-dddddd>Rerelease Advanced Grid Controls (Android excluded for now)</c>
