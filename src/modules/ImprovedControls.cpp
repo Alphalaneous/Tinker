@@ -55,6 +55,9 @@ bool ImprovedControls::onSettingChanged(std::string_view key, const matjson::Val
         scaleControl->updateScale(followUIScale, ImprovedControls::getSetting<bool, "scale-with-zoom">(), controlScale);
         return true;
     }
+    if (key == "high-precision-inputs") {
+        return true;
+    }
 
     return false;
 }

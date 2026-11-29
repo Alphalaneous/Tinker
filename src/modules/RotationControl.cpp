@@ -28,6 +28,9 @@ bool RotationControl::onSettingChanged(std::string_view key, const matjson::Valu
         rotationControl->updateScale(followUIScale, controlScale);
         return true;
     }
+    if (key == "high-precision-inputs") {
+        return true;
+    }
 
     return false;
 }
