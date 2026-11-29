@@ -87,15 +87,7 @@ int ImprovedControls::getPrecisionFromString(geode::ZStringView str) {
 }
 
 std::string toShortestExactString(float value) {
-    std::array<char, 64> buffer;
-
-    auto [end, ec] = std::to_chars(
-        buffer.data(),
-        buffer.data() + buffer.size(),
-        value
-    );
-
-    return ec == std::errc{} ? std::string(buffer.data(), end) : "";
+    return fmt::format("{}", value);
 }
 
 int ImprovedControls::getPrecisionFromFloat(float value) {
