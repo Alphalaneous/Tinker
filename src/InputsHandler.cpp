@@ -67,13 +67,6 @@ bool InputEditorUI::init(LevelEditorLayer* editorLayer) {
         editorLayer->m_objectLayer->setPosition({130, tinker::utils::ui::getToolbarHeight() / 2.f});
     }
 
-
-    /*auto toolbarTouch = tinker::ui::ToolbarTouch::create();
-    toolbarTouch->setZOrder(1);
-    toolbarTouch->setID("toolbar-touch"_spr);
-
-    addChild(toolbarTouch);*/
-
     return true;
 }
 
@@ -81,9 +74,12 @@ bool InputEditorUI::handleAction(int action, bool down, double timestamp) {
     if (down && m_editorLayer->m_playbackMode == PlaybackMode::Playing) {
         switch (action) {
             case 10010: {
-                onStopPlaytest(nullptr);
-                onPlaytest(nullptr);
-                return true;
+                if (tinker::utils::settings::get<bool, "Keybinds-enable-restart-keybind">()) {
+                    onStopPlaytest(nullptr);
+                    onPlaytest(nullptr);
+                    return true;
+                }
+                break;
             }
             default: break;
         }

@@ -149,5 +149,7 @@ void LCLevelEditorLayer::checkColors(float dt) {
         heightOffset += m_editorUI->m_tabsMenu->getScaledContentHeight();
     }
 
-    module->m_colorsMenu->setPositionY((!MainEditorUI::get()->m_uiHidden ? heightOffset : 0.f) + 2.5f * UIScaling::getScale());
+    auto hidden = MainEditorUI::get()->m_uiHidden || MainEditorUI::get()->m_editorLayer->m_playbackMode == PlaybackMode::Playing;
+
+    module->m_colorsMenu->setPositionY((!hidden ? heightOffset : 0.f) + 2.5f * UIScaling::getScale());
 }

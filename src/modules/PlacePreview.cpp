@@ -1,9 +1,8 @@
 #include "modules/PlacePreview.hpp"
 #include <alphalaneous.editortab_api/API.hpp>
-#include "Geode/cocos/layers_scenes_transitions_nodes/CCScene.h"
 #include "InputsHandler.hpp"
+#include "modules/AdvancedGridControls.hpp"
 #include "modules/CanvasRotate.hpp"
-#include "modules/GridControlOld.hpp"
 #include "modules/PreviewObjectColors.hpp"
 #include "utils/UI.hpp"
 #include "utils/Objects.hpp"
@@ -132,6 +131,8 @@ void PlacePreviewNode::update(float dt) {
     auto editorPause = CCScene::get()->getChildByType<EditorPauseLayer>(0);
     bool hasPopup = editorPause || InputEditorUI::get()->hasActiveAlerts();
 
+    log::info("hasPopup: {}", hasPopup);
+
     if (!hasPopup) {
         m_objectRender->setVisible(m_objectVisible);
         m_objectRender->setPosition(m_objectPos);
@@ -177,21 +178,21 @@ void PlacePreviewNode::update(float dt) {
             m_hoverObject->setRotation(rotationValue);
             applyOffset(m_hoverObject);
         }
-        /*#ifndef GEODE_IS_ANDROID32
-        if (GridControlOld::isEnabled()) {
-            auto mult = GridControlOld::get()->getGridMultiplier();
-            m_hoverObject->updateCustomScaleX(m_hoverObject->m_pixelScaleX * mult);
-            m_hoverObject->updateCustomScaleY(m_hoverObject->m_pixelScaleY * mult);
+
+        if (AdvancedGridControls::isEnabled()) {
+            auto control = AdvancedGridControls::get();
+
+            m_hoverObject->updateCustomScaleX(m_hoverObject->m_pixelScaleX * control->getGridMultiplierX());
+            m_hoverObject->updateCustomScaleY(m_hoverObject->m_pixelScaleY * control->getGridMultiplierY());
         }
-        #endif*/
     }
 }
 
 void PlacePreviewNode::showAtPos(const CCPoint& pos, const CCPoint& world) {
-    /*auto editor = EditorUI::get();
+    auto editor = EditorUI::get();
 
     auto basePos = editor->getGridSnappedPos(pos);
-    auto offset = editor->offsetForKey(m_hoverObject->m_objectID);
+    auto offset = ::offsetForKey(m_hoverObject->m_objectID);
     auto objectPos = basePos + offset;
 
     auto checkPos = objectPos;
@@ -210,7 +211,7 @@ void PlacePreviewNode::showAtPos(const CCPoint& pos, const CCPoint& world) {
     bool canBeShown = !exists && world.y > tinker::utils::ui::getToolbarHeight();
 
     m_objectVisible = canBeShown;
-    m_objectPos = objectPos;*/
+    m_objectPos = objectPos;
 }
 
 void PlacePreviewNode::hoverMoved(Hover* touch) {

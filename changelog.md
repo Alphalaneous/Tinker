@@ -1,3 +1,12 @@
+# 1.2.0-beta.11
+- <c-dddddd>Fix live colors being positioned wrong during playtest</c>
+- <c-dddddd>Fix scale controls persisting their last XY scale on other objects</c>
+- <c-dddddd>Disable High Precision Inputs for Scale and Rotate controls by default, as they only work when using High Precision Editor mods anyways</c>
+- <c-dddddd>Fix Placement Preview not working at all</c>
+- <c-dddddd>Fix buttons becoming misaligned if UI is shown too late</c>
+- <c-dddddd>Fix Objects to Camera button aligning all objects to the grid instead of the whole selection relative to it</c>
+- <c-dddddd>Add option to disable Restart Keybind in Editor</c>
+
 # 1.2.0-beta.10
 - <c-dddddd>Rerelease Advanced Grid Controls (Android excluded for now)</c>
 - <c-dddddd>Fix transform grid snapping not working with Advanced Grid Controls</c>

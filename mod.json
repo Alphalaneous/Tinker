@@ -8,7 +8,7 @@
 	},
 	"id": "alphalaneous.tinker",
 	"name": "Tinker",
-	"version": "v1.2.0-beta.10",
+	"version": "v1.2.0-beta.11",
 	"developer": "Alphalaneous",
 	"description": "Editor Revamped",
 	"dependencies": {
@@ -194,13 +194,6 @@
 			"description": "How far you can zoom in when scrolling.",
 			"min": 2,
 			"max": 10000
-		},
-		"pinch-to-zoom": {
-			"type": "bool",
-			"default": true,
-			"name": "Pinch to Zoom",
-			"description": "Allow pinching 2 fingers to zoom.",
-			"platforms": ["android", "ios"]
 		},
 		"ignore-natural-scrolling": {
 			"type": "bool",
@@ -721,6 +714,12 @@
 			"default": true,
 			"name": "Follow UI Scale"
 		},
+		"ImprovedControls-high-precision-inputs": {
+			"type": "bool",
+			"default": false,
+			"name": "High Precision Inputs",
+			"description": "Make Scale and Rotate control inputs update relative to the precision you enter. (Useful for High Precision Editor mods)"
+		},
 		"ImprovedControls-control-scale": {
 			"type": "float",
 			"default": 1,
@@ -788,6 +787,12 @@
 			"type": "bool",
 			"default": true,
 			"name": "Follow UI Scale"
+		},
+		"RotationControl-high-precision-inputs": {
+			"type": "bool",
+			"default": false,
+			"name": "High Precision Inputs",
+			"description": "Make Scale and Rotate control inputs update relative to the precision you enter. (Useful for High Precision Editor mods)"
 		},
 		"RotationControl-control-scale": {
 			"type": "float",
@@ -1392,6 +1397,12 @@
 			"type": "info",
 			"description": "Extra keybinds for navigating the editor.",
 			"color": "#000000"
+		},
+		"Keybinds-enable-restart-keybind": {
+			"name": "Enable Restart Keybind",
+			"type": "bool",
+			"description": "Allow clicking R (or your restart bind) during playtest to restart that attempt",
+			"default": true
 		},
 		"Keybinds-exit-pause-menu": {
 			"name": "Exit Pause Menu",

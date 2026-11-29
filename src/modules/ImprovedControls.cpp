@@ -1,16 +1,6 @@
 #include "modules/ImprovedControls.hpp"
-#include <Geode/binding/EditorUI.hpp>
-#include <Geode/binding/LevelEditorLayer.hpp>
-#include <algorithm>
 #include <alphalaneous.alphas-ui-pack/Utils.hpp>
 #include "Events.hpp"
-#include "Geode/cocos/touch_dispatcher/CCTouchDispatcher.h"
-#include "Geode/loader/Log.hpp"
-#include "Geode/ui/Button.hpp"
-#include "Geode/ui/TextInput.hpp"
-#include "Geode/utils/general.hpp"
-#include "alphalaneous.alphas-ui-pack/nodes/MirrorNode.hpp"
-#include "modules/ImprovedGroupView.hpp"
 #include "modules/UIScaling.hpp"
 #include "utils/Constants.hpp"
 #include "utils/String.hpp"
@@ -491,10 +481,7 @@ bool ICGJScaleControl::init() {
         [this, fields] (tinker::ui::ScaleSlider* sender, float value) {
             auto scale = trueScaleFromValue(value);
 
-            auto scaleX = trueScaleFromValue(fields->m_sliderX->getPercent());
-            auto scaleY = trueScaleFromValue(fields->m_sliderY->getPercent());
-
-            float largest = std::max(scaleX, scaleY);
+            float largest = std::max(m_valueX, m_valueY);
             if (largest == 0) return;
 
             float baseScale = scale / largest;
@@ -505,7 +492,7 @@ bool ICGJScaleControl::init() {
                 baseScale = std::roundf(baseScale / adjustedSnap) * adjustedSnap;
                 scale = baseScale * largest;
             }
-            if (m_delegate) m_delegate->scaleXYChanged(scaleX * baseScale, scaleY * baseScale, m_scaleLocked);
+            if (m_delegate) m_delegate->scaleXYChanged(m_valueX * baseScale, m_valueY * baseScale, m_scaleLocked);
 
             fields->m_inputXY->setString(tinker::utils::string::floatToString(scale, getPrecision()));
             sender->setValue(trueValueFromScale(scale), true);
@@ -777,6 +764,9 @@ void ICGJScaleControl::updatePrecision() {
 }
 
 int ICGJScaleControl::getPrecision() {
+    if (!ImprovedControls::getSetting<bool, "high-precision-inputs">()) {
+        return 3;
+    }
     auto fields = m_fields.self();
     return fields->m_precision;
 }
@@ -1228,6 +1218,9 @@ void ICGJRotationControl::updatePrecision() {
 }
 
 int ICGJRotationControl::getPrecision() {
+    if (!ImprovedControls::getSetting<bool, "high-precision-inputs">()) {
+        return 3;
+    }
     auto fields = m_fields.self();
     return fields->m_precision;
 }

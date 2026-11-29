@@ -1,5 +1,6 @@
 #include "modules/EditTools.hpp"
 #include <alphalaneous.editortab_api/API.hpp>
+#include "modules/AdvancedGridControls.hpp"
 #include "utils/Constants.hpp"
 #include "utils/Objects.hpp"
 
@@ -183,7 +184,18 @@ void ETEditorUI::moveObjects(CCArray* objects, cocos2d::CCPoint deltaPos) {
     using namespace tinker::constants::objects;
 
     for (auto object : objects->asExt<GameObject>()) {
-        auto limitedPos = getLimitedPosition(object->getPosition() + deltaPos);
+        CCPoint limitedPos;
+        if (AdvancedGridControls::isEnabled()) {
+            auto editor = static_cast<AGCEditorUI*>(EditorUI::get());
+            auto fields = editor->m_fields.self();
+            fields->m_regularLimited = true;
+            limitedPos = getLimitedPosition(object->getPosition() + deltaPos);
+            fields->m_regularLimited = false;
+        }
+        else {
+            limitedPos = getLimitedPosition(object->getPosition() + deltaPos);
+        }
+
         object->setPosition(limitedPos);
         object->updateStartValues();
 

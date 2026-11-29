@@ -1,5 +1,4 @@
 #include "modules/MusicCameraLock.hpp"
-#include "Geode/loader/Log.hpp"
 #include "MainHooks.hpp"
 #include "modules/LengthInEditor.hpp"
 #include "modules/UIScaling.hpp"
@@ -38,7 +37,7 @@ void MusicCameraLock::onEditor() {
 }
 
 void MCLEditorUI::showLayoutGenerator(CCNode* menu, bool show) {
-    show = show && !MainEditorUI::get()->m_uiHidden;
+    show = show && !(MainEditorUI::get()->m_uiHidden || MainEditorUI::get()->m_editorLayer->m_playbackMode == PlaybackMode::Playing);
 
     auto buildBtn = menu->getChildByID("profdragon.layoutgenerator/build-button");
     if (buildBtn) {

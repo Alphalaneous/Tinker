@@ -218,7 +218,7 @@ bool nodesIntersect(cocos2d::CCNode* a, cocos2d::CCNode* b) {
 }
 
 float getToolbarHeight(bool checkVisible) {
-    if (MainEditorUI::get() && checkVisible && MainEditorUI::get()->m_uiHidden) {
+    if (MainEditorUI::get() && checkVisible && (MainEditorUI::get()->m_uiHidden || MainEditorUI::get()->m_editorLayer->m_playbackMode == PlaybackMode::Playing)) {
         return 0.f;
     }
     float toolbarOffset = 0.f;

@@ -71,6 +71,9 @@ class $modify(MainEditorUI, EditorUI) {
     }
 
     bool init(LevelEditorLayer* editorLayer);
+
+    void updateFor(geode::ZStringView id);
+    void updateLayouts();
     void showUI(bool show);
     void checkPlatformerState(MainEditorUI::Fields* fields);
     void checkObjectPlacement(MainEditorUI::Fields* fields);

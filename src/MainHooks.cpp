@@ -1,15 +1,7 @@
 #include "MainHooks.hpp"
-#include <Geode/binding/CCTextInputNode.hpp>
-#include <Geode/binding/EditLevelLayer.hpp>
-#include <Geode/binding/EditorUI.hpp>
 #include <Geode/ui/GeodeUI.hpp>
-#include "Geode/cocos/sprite_nodes/CCSprite.h"
-#include "Geode/ui/Layout.hpp"
-#include "Geode/ui/NineSlice.hpp"
-#include "Geode/ui/SimpleAxisLayout.hpp"
 #include "nodes/ShadowLabel.hpp"
 #include "module/ModuleRegistry.hpp"
-#include "modules/ScrollableObjects.hpp"
 #include "modules/UIScaling.hpp"
 #include "Events.hpp"
 #include <alphalaneous.editortab_api/API.hpp>
@@ -124,7 +116,28 @@ void MainEditorUI::showUI(bool show) {
     EditorUI::showUI(show);
 
     ShowUIEvent().send(show);
+    updateLayouts();
+    // to force delayed updates
+    runAction(CallFuncExt::create([this] {
+        updateLayouts();
+    }));
     UpdateObjectLabel().send();
+}
+
+void MainEditorUI::updateFor(geode::ZStringView id) {
+    auto node = getChildByID(id);
+    if (node) {
+        node->updateLayout();
+    }
+}
+
+void MainEditorUI::updateLayouts() {
+    updateFor("zoom-menu");
+    updateFor("undo-menu");    
+    updateFor("playback-menu");    
+    updateFor("playtest-menu");    
+    updateFor("editor-buttons-menu");    
+    updateFor("settings-menu");    
 }
 
 void MainEditorUI::updateObjectInfoLabel() {

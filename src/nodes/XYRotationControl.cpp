@@ -320,6 +320,9 @@ bool XYRotationControl::init() {
 }
 
 int XYRotationControl::getPrecision() {
+    if (!RotationControl::getSetting<bool, "high-precision-inputs">()) {
+        return 3;
+    }
     return m_precision;
 }
 
