@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Geode/cocos/cocoa/CCGeometry.h"
 #include <Geode/binding/GameObject.hpp>
 #include <Geode/cocos/base_nodes/CCNode.h>
 
@@ -42,5 +41,11 @@ void moveCameraToPos(cocos2d::CCPoint position, bool showCircle = true);
 void moveCameraToObject(GameObject* object, bool showCircle = true);
 
 void moveCameraToObjects(cocos2d::CCArray* objects, bool showCircle = true);
+
+void parseObjectString(geode::ZStringView str, std::vector<std::string>& values, std::vector<void*>& exists, void* marker);
+
+cocos2d::CCArray* createObjectsFromString(std::string const& str);
+
+cocos2d::CCSprite* spriteFromObjectString(std::string str, bool absoluteCenter, bool useGroup, cocos2d::CCArray* objects, cocos2d::CCArray* group, GameObject* groupParent);
 
 }

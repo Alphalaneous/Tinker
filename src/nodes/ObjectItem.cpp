@@ -2,6 +2,7 @@
 #include <Geode/ui/GeodeUI.hpp>
 #include <Geode/utils/random.hpp>
 #include "utils/Constants.hpp"
+#include "utils/Objects.hpp"
 
 using namespace geode::prelude;
 
@@ -21,8 +22,8 @@ bool ObjectItem::init(int objectID, int count) {
         object = CCNode::create();
         object->setContentSize({100.f, 100.f});
         object->setAnchorPoint({0.5f, 0.5f});
-        auto portalBlue = EditorUI::get()->spriteFromObjectString("1,2902", true, false, 1, nullptr, nullptr, nullptr);
-        auto portalOrange = EditorUI::get()->spriteFromObjectString("1,2064", true, false, 1, nullptr, nullptr, nullptr);
+        auto portalBlue = tinker::utils::objects::spriteFromObjectString("1,2902", true, false, nullptr, nullptr, nullptr);
+        auto portalOrange = tinker::utils::objects::spriteFromObjectString("1,2064", true, false, nullptr, nullptr, nullptr);
         portalOrange->setScaleX(-1.f);
 
         portalBlue->setPosition(object->getContentSize() / 2.f + CCPoint{12, -10.f});
@@ -32,7 +33,7 @@ bool ObjectItem::init(int objectID, int count) {
         object->addChild(portalOrange);
     }
     else {
-        object = EditorUI::get()->spriteFromObjectString(fmt::format("1,{}", objectID), true, false, 1, nullptr, nullptr, nullptr);
+        object = tinker::utils::objects::spriteFromObjectString(fmt::format("1,{}", objectID), true, false, nullptr, nullptr, nullptr);
     }
 
     if (auto effectGameObject = typeinfo_cast<EffectGameObject*>(object->getChildByType<GameObject>(0))) {

@@ -41,10 +41,6 @@ protected:
     int m_groundLineID = 0;
     int m_middlegroundID = 0;
 
-    bool m_backgroundChanged = false;
-    bool m_groundChanged = false;
-    bool m_middlegroundChanged = false;
-
     SelectArtType m_type = SelectArtType::Background;
 
     cocos2d::CCLayerColor* m_scrollBG = nullptr;

@@ -417,7 +417,7 @@ void UIScaling::setScaling() {
     if (startPositionViewerMenu) {
         startPositionViewerMenu->setScale(m_scale);
         if (playtestMenu && playbackMenu) {
-            startPositionViewerMenu->setPosition({playtestMenu->boundingBox().getMinX() + 41.f * m_scale, (playtestMenu->getPositionY() + playbackMenu->getPositionY()) / 2.f});
+            startPositionViewerMenu->setPosition({playtestMenu->boundingBox().getMinX() + 41.f * m_scale, playtestMenu->getPositionY() + 2.f * m_scale});
         }
     }
 

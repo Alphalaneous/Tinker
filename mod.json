@@ -1,5 +1,5 @@
 {
-	"geode": "6.0.0-beta.3",
+	"geode": "6.1.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
@@ -8,7 +8,7 @@
 	},
 	"id": "alphalaneous.tinker",
 	"name": "Tinker",
-	"version": "v1.2.0-beta.13",
+	"version": "v1.2.0-beta.14",
 	"developer": "Alphalaneous",
 	"description": "Editor Revamped",
 	"dependencies": {
@@ -357,6 +357,12 @@
 			"default": true,
 			"name": "No Touch Paste State Fix",
 			"description": "Fix No Touch not working when pasting state until reopening the editor."
+		},
+		"NoTouchSpeedFix-enabled": {
+			"type": "bool",
+			"default": true,
+			"name": "No Touch Speed Fix",
+			"description": "Fix No Touch speed portals being counted towards editor time and the audio line."
 		},
 		"SelectionFix-enabled": {
 			"type": "bool",

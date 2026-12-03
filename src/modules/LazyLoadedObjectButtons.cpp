@@ -1,10 +1,4 @@
 #include "modules/LazyLoadedObjectButtons.hpp"
-#include "Geode/cocos/base_nodes/CCNode.h"
-#include "Geode/cocos/cocoa/CCArray.h"
-#include "Geode/cocos/sprite_nodes/CCSprite.h"
-#include "Geode/cocos/textures/CCTextureCache.h"
-#include "Geode/utils/ZStringView.hpp"
-#include "Geode/utils/cocos.hpp"
 #include "MainHooks.hpp"
 #include "modules/CenteredObjectButtons.hpp"
 #include "utils/Constants.hpp"
@@ -13,9 +7,8 @@
 #include <Geode/binding/EditorUI.hpp>
 #include <Geode/binding/EffectGameObject.hpp>
 #include <Geode/binding/GameObject.hpp>
-#include <string>
-#include <unordered_map>
 #include "../misc/OMFNISupport.hpp"
+#include "utils/Objects.hpp"
 
 using namespace geode::prelude;
 
@@ -320,7 +313,7 @@ void LazyCreateMenuItem::loadObject() {
     if (m_customObject) {
         if (!nodeIsVisible(this)) return;
 
-        auto sprite = MainEditorUI::get()->spriteFromObjectString(m_objectString, true, false, 100, nullptr, nullptr, nullptr);
+        auto sprite = tinker::utils::objects::spriteFromObjectString(m_objectString, true, false, nullptr, nullptr, nullptr);
         float width = sprite->getContentSize().width;
         float height = sprite->getContentSize().height;
 

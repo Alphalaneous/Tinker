@@ -317,7 +317,7 @@ bool ObjectSelectContainer::init(CCArray* objects) {
             enhanced->m_animateOnTrigger = false;
         }
 
-        auto spr = editorUI->spriteFromObjectString(obj->getSaveString(editorUI->m_editorLayer), true, false, 1, nullptr, nullptr, nullptr);
+        auto spr = tinker::utils::objects::spriteFromObjectString(obj->getSaveString(editorUI->m_editorLayer), true, false, nullptr, nullptr, nullptr);
 
         if (auto enhanced = typeinfo_cast<EnhancedGameObject*>(obj)) {
             enhanced->m_animateOnTrigger = animateOnTrigger;

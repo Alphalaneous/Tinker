@@ -1,3 +1,9 @@
+# 1.2.0-beta.14
+- <c-dddddd>Fix position of the Start Position Viewer mod's button</c>
+- <c-dddddd>Fix closing the style picker causing the background to stop properly repeating if you don't select one yourself</c>
+- <c-dddddd>Fix Object Placement Preview, Selection Picker, Object Summary, and Lazy Loaded Object Buttons causing undo/redo to not work properly</c>
+- <c-dddddd>Add No Touch Speed Objects fix, so that time calculations ignore them</c>
+
 # 1.2.0-beta.13
 - <c-dddddd>Pixel object scale hotfix</c>
 

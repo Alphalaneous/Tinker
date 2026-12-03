@@ -1,12 +1,10 @@
 #pragma once
 
-#include "Geode/ui/Button.hpp"
-#include "Geode/utils/ZStringView.hpp"
-#include "alphalaneous.alphas-ui-pack/nodes/MirrorNode.hpp"
 #include "module/Module.hpp"
 #include <Geode/modify/GJScaleControl.hpp>
 #include <Geode/modify/GJRotationControl.hpp>
 #include <Geode/modify/EditorUI.hpp>
+#include <alphalaneous.alphas-ui-pack/nodes/MirrorNode.hpp>
 #include "nodes/ScaleSlider.hpp"
 #include "nodes/ValueToggler.hpp"
 

@@ -268,51 +268,47 @@ bool SelectArtLayer::init(LevelEditorLayer* editorLayer, LevelSettingsLayer* lev
     m_mainLayer->addChild(colorContainer);
 
     addEventListener(CloseEvent(this), [this] () {
-        if (m_backgroundChanged) {
-            if (m_editorLayer->m_background) {
-                m_editorLayer->m_background->removeFromParent();
-                m_editorLayer->m_background = nullptr;
-            }
-            m_editorLayer->m_levelSettings->m_backgroundIndex = m_backgroundID;
-            GameManager::get()->loadBackground(m_editorLayer->m_levelSettings->m_backgroundIndex);
-            
-            auto newSpr = CCSpriteFrameCache::get()->spriteFrameByName(fmt::format("bgIcon_{:02d}_001.png", m_backgroundID).c_str());
-            m_levelSettingsLayer->m_backgroundSprite->setDisplayFrame(newSpr);
-            m_editorLayer->createBackground(m_editorLayer->m_levelSettings->m_backgroundIndex);
+        if (m_editorLayer->m_background) {
+            m_editorLayer->m_background->removeFromParent();
+            m_editorLayer->m_background = nullptr;
         }
-        if (m_groundChanged) {
-            if (m_editorLayer->m_groundLayer) {
-                m_editorLayer->m_groundLayer->removeFromParent();
-                m_editorLayer->m_groundLayer = nullptr;
-            }
-            if (m_editorLayer->m_groundLayer2) {
-                m_editorLayer->m_groundLayer2->removeFromParent();
-                m_editorLayer->m_groundLayer2 = nullptr;
-            }
+        m_editorLayer->m_levelSettings->m_backgroundIndex = m_backgroundID;
+        GameManager::get()->loadBackground(m_editorLayer->m_levelSettings->m_backgroundIndex);
+        
+        auto newBGSpr = CCSpriteFrameCache::get()->spriteFrameByName(fmt::format("bgIcon_{:02d}_001.png", m_backgroundID).c_str());
+        m_levelSettingsLayer->m_backgroundSprite->setDisplayFrame(newBGSpr);
+        m_editorLayer->createBackground(m_editorLayer->m_levelSettings->m_backgroundIndex);
 
-            m_editorLayer->m_levelSettings->m_groundIndex = m_groundID;
-            m_editorLayer->m_levelSettings->m_groundLineIndex = m_groundLineID;
-
-            GameManager::get()->loadGround(m_editorLayer->m_levelSettings->m_groundIndex);
-
-            auto newSpr = CCSpriteFrameCache::get()->spriteFrameByName(fmt::format("gIcon_{:02d}_001.png", m_groundID).c_str());
-            m_levelSettingsLayer->m_groundSprite->setDisplayFrame(newSpr);
-            m_editorLayer->createGroundLayer(m_editorLayer->m_levelSettings->m_groundIndex, m_editorLayer->m_levelSettings->m_groundLineIndex);
+        if (m_editorLayer->m_groundLayer) {
+            m_editorLayer->m_groundLayer->removeFromParent();
+            m_editorLayer->m_groundLayer = nullptr;
         }
-        if (m_middlegroundChanged) {
-            if (m_editorLayer->m_middleground) {
-                m_editorLayer->m_middleground->removeFromParent();
-                m_editorLayer->m_middleground = nullptr;
-            }
-
-            m_editorLayer->m_levelSettings->m_middleGroundIndex = m_middlegroundID;
-
-            GameManager::get()->loadMiddleground(m_editorLayer->m_levelSettings->m_middleGroundIndex);
-
-            auto newSpr = CCSpriteFrameCache::get()->spriteFrameByName(fmt::format("mgIcon_{:02d}_001.png", m_middlegroundID).c_str());
-            m_levelSettingsLayer->m_middlegroundSprite->setDisplayFrame(newSpr);
-            m_editorLayer->createMiddleground(m_editorLayer->m_levelSettings->m_middleGroundIndex);
+        if (m_editorLayer->m_groundLayer2) {
+            m_editorLayer->m_groundLayer2->removeFromParent();
+            m_editorLayer->m_groundLayer2 = nullptr;
         }
+
+        m_editorLayer->m_levelSettings->m_groundIndex = m_groundID;
+        m_editorLayer->m_levelSettings->m_groundLineIndex = m_groundLineID;
+
+        GameManager::get()->loadGround(m_editorLayer->m_levelSettings->m_groundIndex);
+
+        auto newGSpr = CCSpriteFrameCache::get()->spriteFrameByName(fmt::format("gIcon_{:02d}_001.png", m_groundID).c_str());
+        m_levelSettingsLayer->m_groundSprite->setDisplayFrame(newGSpr);
+        m_editorLayer->createGroundLayer(m_editorLayer->m_levelSettings->m_groundIndex, m_editorLayer->m_levelSettings->m_groundLineIndex);
+
+        if (m_editorLayer->m_middleground) {
+            m_editorLayer->m_middleground->removeFromParent();
+            m_editorLayer->m_middleground = nullptr;
+        }
+
+        m_editorLayer->m_levelSettings->m_middleGroundIndex = m_middlegroundID;
+
+        GameManager::get()->loadMiddleground(m_editorLayer->m_levelSettings->m_middleGroundIndex);
+
+        auto newMGSpr = CCSpriteFrameCache::get()->spriteFrameByName(fmt::format("mgIcon_{:02d}_001.png", m_middlegroundID).c_str());
+        m_levelSettingsLayer->m_middlegroundSprite->setDisplayFrame(newMGSpr);
+        m_editorLayer->createMiddleground(m_editorLayer->m_levelSettings->m_middleGroundIndex);
     });
 
     return true;
@@ -378,7 +374,6 @@ CCMenuItemToggler* SelectArtLayer::createLineToggler(int type) {
 
     auto toggler = CCMenuItemExt::createToggler(onSpr, offSpr, [this, type] (auto toggler) {
         m_groundLineID = type;
-        m_groundChanged = true;
         m_stylePreview->updateGround(m_groundID, type);
 
         for (auto tabToggler : m_lineTogglers) {
@@ -455,19 +450,16 @@ geode::Button* SelectArtLayer::createArtButton(SelectArtType type, int id) {
             case SelectArtType::Background: {
                 m_stylePreview->updateBG(id);
                 m_backgroundID = id;
-                m_backgroundChanged = true;
                 break;
             }
             case SelectArtType::Ground: {
                 m_stylePreview->updateGround(id, m_groundLineID);
                 m_groundID = id;
-                m_groundChanged = true;
                 break;
             }
             case SelectArtType::Middleground: {
                 m_stylePreview->updateMiddleground(id);
                 m_middlegroundID = id;
-                m_middlegroundChanged = true;
                 break;
             }
             default: {

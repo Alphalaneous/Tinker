@@ -193,7 +193,6 @@ bool InputEditorUI::scrollWheel(float y, float x) {
     }
 
     if (m_dpadMoveNode && nodeIsVisible(m_dpadMoveNode)) {
-        log::info("here");
         auto scrollNode = m_dpadMoveNode->getChildByID("alphalaneous.editortab_api/edit-button-scroll-layer");
         if (scrollNode && isPointInsideNode(scrollNode, mousePos)) {
             return false;

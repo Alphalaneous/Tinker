@@ -9,6 +9,7 @@
 #include <Geode/binding/GJBaseGameLayer.hpp>
 #include <Geode/binding/GameObject.hpp>
 #include <Geode/binding/LevelEditorLayer.hpp>
+#include <asp/iter.hpp>
 
 using namespace geode::prelude;
 
@@ -565,6 +566,182 @@ void moveCameraToObjects(cocos2d::CCArray* objects, bool showCircle) {
     auto center = editor->getGroupCenter(objects, false);
 
     moveCameraToPos(center, showCircle);
+}
+
+void parseObjectString(ZStringView str, std::vector<std::string>& values, std::vector<void*>& exists, void* marker) {
+    if (str.empty() || str.find(',') == std::string::npos) return;
+
+    bool isKey = true;
+    int key = 0;
+
+    for (auto s : asp::iter::split(str, ",")) {
+        if (isKey) {
+            key = numFromString<int>(s).unwrapOrDefault();
+        }
+        else if (key > 0 && key < 606) {
+            values[key] = s;
+            exists[key] = marker;
+        }
+        isKey = !isKey;
+    }
+}
+
+cocos2d::CCArray* createObjectsFromString(std::string const& str) {
+    if (str == " " || str.empty()) return nullptr;
+    auto editorUI = EditorUI::get();
+
+    auto created = CCArray::create();
+
+    std::vector<std::string> values{606};
+    std::vector<void*> exists{606};
+    auto objects = geode::utils::string::split(str, ";");
+
+    for (const auto& obj : objects) {
+        std::fill(exists.begin(), exists.end(), nullptr);
+
+        parseObjectString(obj, values, exists, editorUI->m_editorLayer);
+
+        auto object = GameObject::objectFromVector(values, exists, editorUI->m_editorLayer, false);
+        if (object) {
+            object->setVisible(false);
+            editorUI->m_editorLayer->addToSection(object);
+            editorUI->m_editorLayer->addSpecial(object);
+            short layer = editorUI->m_editorLayer->m_currentLayer;
+            if (layer != -1 && !editorUI->m_editorLayer->m_keepEditorLayer && object->m_editorLayer != layer && object->m_editorLayer2 != layer) {
+                object->m_editorLayer = layer;
+            }
+            created->addObject(object);
+        }
+    }
+
+    return created;
+}
+
+cocos2d::CCSprite* spriteFromObjectString(std::string str, bool absoluteCenter, bool useGroup, cocos2d::CCArray* objects, cocos2d::CCArray* group, GameObject* groupParent) {
+    auto editorUI = EditorUI::get();
+    
+    auto sprite = CCSprite::create();
+    auto created = createObjectsFromString(str);
+    auto settings = editorUI->m_editorLayer->m_levelSettings;
+
+    if (useGroup && group && created->count() != 0) {
+        for (unsigned int i = 0; i < created->count() && i < group->count(); i++) {
+            auto source = group->asExt<GameObject*>()[i];
+            auto object = created->asExt<GameObject*>()[i];
+
+            int colorID = 0;
+            int slot = 0;
+
+            if (object->m_baseColor) {
+                colorID = object->m_baseColor->getColorMode();
+                slot = std::clamp(colorID, 0, 1101);
+            }
+
+            auto effects = settings->m_effectManager;
+            if (effects->m_colorActionVector[slot]) {
+                auto action = effects->getColorAction(colorID);
+                auto color = action->m_fromColor;
+                object->updateMainColor(color);
+                object->m_baseColor->m_opacity = action->m_fromOpacity;
+            }
+            if (source->m_colorSprite) {
+                int detailID = object->m_detailColor ? object->m_detailColor->getColorMode() : 0;
+                auto action = settings->m_effectManager->getColorAction(detailID);
+                auto color = action->m_fromColor;
+                object->updateSecondaryColor(color);
+                object->m_detailColor->m_opacity = action->m_fromOpacity;
+            }
+
+            object->setOpacity(255);
+            if (groupParent) {
+                object->m_hasGroupParent = source == groupParent;
+            }
+        }
+    }
+
+    editorUI->repositionObjectsToCenter(created, CCPoint{1000.f, 1000.f}, absoluteCenter);
+    editorUI->deleteTypeFromObjects(2065, created);
+
+    float minX = 0.f;
+    float maxX = 0.f;
+    float minY = 0.f;
+    float maxY = 0.f;
+
+    auto normal = ccBlendFunc{GL_ONE, GL_ONE_MINUS_SRC_ALPHA};
+    auto additive = ccBlendFunc{GL_SRC_ALPHA, GL_ONE};
+
+    for (auto object : created->asExt<GameObject>()) {
+        if (object) editorUI->m_editorLayer->removeObject(object, true);
+
+        object->setPosition(object->getPosition() - CCPoint{1000.f, 1000.f});
+
+        int zOrder = object->m_zOrder != 0 ? object->m_zOrder : object->m_defaultZOrder;
+        ZLayer zLayer = object->m_zLayer != ZLayer::Default ? object->m_zLayer : object->m_defaultZLayer;
+
+        sprite->addChild(object, static_cast<int>(zLayer) * 10000 + zOrder);
+
+        if (objects) objects->addObject(object);
+
+        bool blendBase = object->shouldBlendColor(object->m_baseColor, true);
+        object->m_shouldBlendBase = blendBase;
+        bool blendDetail = false;
+
+        if (object->m_colorSprite) {
+            int detailID = object->m_detailColor->getColorMode();
+            if (detailID == 1012) {
+                blendDetail = blendBase;
+            }
+            else {
+                blendDetail = object->shouldBlendColor(object->m_detailColor, false);
+            }
+        }
+
+        object->m_shouldBlendDetail = blendDetail;
+        object->setBlendFunc(object->m_shouldBlendBase ? additive : normal);
+
+        if (object->m_colorSprite && !object->m_unk28c) {
+            object->m_colorSprite->setBlendFunc(object->m_shouldBlendDetail ? additive : normal);
+            if (object->m_shouldBlendBase == object->m_shouldBlendDetail) {
+                object->addColorSpriteToSelf();
+            } 
+            else {
+                int zLayer = static_cast<int>(object->m_zLayer != ZLayer::Default ? object->m_zLayer : object->m_defaultZLayer);
+                if (object->m_shouldBlendDetail && object->m_colorZLayerRelated) {
+                    zLayer += 1;
+                }
+                int order = object->m_zOrder != 0 ? object->m_zOrder : object->m_defaultZOrder;
+                object->m_colorSpriteLocked = false;
+                object->m_colorSprite->setScaleX(object->getScaleX());
+                object->m_colorSprite->setScaleY(object->getScaleY());
+                object->m_colorSprite->setRotation(object->getRotation());
+                object->m_colorSprite->setPosition(object->getPosition());
+                object->m_colorSprite->removeFromParentAndCleanup(false);
+                sprite->addChild(object->m_colorSprite, zLayer * 10000 + order);
+            }
+        }
+
+        object->setStartPos(object->getPosition());
+        const auto& rect = object->getObjectTextureRect();
+
+        float rectMinX = rect.getMinX();
+        float rectMaxX = rect.getMaxX();
+        float rectMinY = rect.getMinY();
+        float rectMaxY = rect.getMaxY();
+
+        if (minX == 0.f || rectMinX < minX) minX = rectMinX;
+        if (maxX == 0.f || maxX < rectMaxX) maxX = rectMaxX;
+        if (minY == 0.f || rectMinY < minY) minY = rectMinY;
+        if (maxY == 0.f || maxY < rectMaxY) maxY = rectMaxY;
+    }
+
+    sprite->setContentSize({maxX - minX, maxY - minY});
+
+    for (auto object : created->asExt<GameObject>()) {
+        object->setPosition(sprite->convertToNodeSpace(object->getPosition()));
+        object->setVisible(!object->m_isHide);
+    }
+
+    return sprite;
 }
 
 }

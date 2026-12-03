@@ -298,7 +298,7 @@ void PlacePreviewNode::setObject(int id) {
 
     auto editor = EditorUI::get();
 
-    auto spr = editor->spriteFromObjectString(fmt::format("1,{}", id), true, false, 1, nullptr, nullptr, nullptr);
+    auto spr = tinker::utils::objects::spriteFromObjectString(fmt::format("1,{}", id), true, false, nullptr, nullptr, nullptr);
     if (!spr) return;
 
     auto object = spr->getChildByType<GameObject>(0);
