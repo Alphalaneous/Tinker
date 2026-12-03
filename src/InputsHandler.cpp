@@ -110,11 +110,12 @@ CCPoint InputEditorUI::getRealMousePos() {
     auto mouse = gl->getMousePosition() / frameSize;
 
     return CCPoint{mouse.x, 1.f - mouse.y} * winSize;
-    #elif defined(GEODE_IS_MACOS)
+#elif defined(GEODE_IS_MACOS)
+#include "utils/MacUtils.hpp"
     return tinker::utils::getRealMousePos();
-    #else
+#else
     return CCPoint{0, 0};
-    #endif
+#endif
 }
 
 bool InputEditorUI::isInDevtools() {
