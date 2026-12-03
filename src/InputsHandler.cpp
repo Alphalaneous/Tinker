@@ -100,6 +100,10 @@ void InputEditorUI::cancelAllTextInputs() {
     }
 }
 
+#ifdef GEODE_IS_MACOS
+#include "utils/MacUtils.hpp"
+#endif
+
 CCPoint InputEditorUI::getRealMousePos() {
     #ifdef GEODE_IS_WINDOWS
     auto director = CCDirector::get();
@@ -111,7 +115,6 @@ CCPoint InputEditorUI::getRealMousePos() {
 
     return CCPoint{mouse.x, 1.f - mouse.y} * winSize;
 #elif defined(GEODE_IS_MACOS)
-#include "utils/MacUtils.hpp"
     return tinker::utils::getRealMousePos();
 #else
     return CCPoint{0, 0};
