@@ -3,13 +3,10 @@
 #include "modules/BetterSelect.hpp"
 #include "modules/ScrollableObjects.hpp"
 #include "modules/Gizmos/Gizmos.hpp"
-#include "actions/CCCallbackAction.hpp"
-#include "actions/CCValueTo.hpp"
 #include <alphalaneous.alphas_geode_utils/ObjectModify.hpp>
 #include <alphalaneous.alphas-ui-pack/API.hpp>
 #include <alphalaneous.editortab_api/API.hpp>
-//#include <geode.devtools/API.hpp>
-#include "nodes/ToolbarTouch.hpp"
+#include <geode.devtools/API.hpp>
 #include "utils/Mod.hpp"
 #include "utils/UI.hpp"
 #include "utils/Settings.hpp"
@@ -41,14 +38,8 @@ bool InputEditorUI::init(LevelEditorLayer* editorLayer) {
     
     auto fields = m_fields.self();
 
-    editorLayer->schedule(schedule_selector(InputLevelEditorLayer::checkScrolling));
-
     addEventListener(ScrollWheelEvent(), [this, fields](double x, double y) {
         fields->m_scroll = CCPoint{static_cast<float>(x), static_cast<float>(y)};
-        //onScroll();
-    });
-    addEventListener(KeybindSettingPressedEvent(Mod::get(), "ScrollableObjects-speed-modifier-key"), [this, fields] (Keybind const& keybind, bool down, bool repeat, double timestamp) {
-        fields->m_tabModifierHeld = down;
     });
 
     addEventListener(KeyboardInputEvent(enumKeyCodes::KEY_LeftShift), [this] (KeyboardInputData& data) {
@@ -109,33 +100,6 @@ void InputEditorUI::cancelAllTextInputs() {
     }
 }
 
-#ifdef GEODE_IS_MACOS
-#include <CoreFoundation/CoreFoundation.h>
-#include "utils/MacUtils.hpp"
-
-bool InputEditorUI::isNaturalScrollEnabled() {
-    if (!tinker::utils::settings::get<bool, "ignore-natural-scrolling">()) return false;
-    CFPropertyListRef value =
-        CFPreferencesCopyAppValue(
-            CFSTR("com.apple.swipescrolldirection"),
-            kCFPreferencesAnyApplication
-        );
-
-    if (value && CFGetTypeID(value) == CFBooleanGetTypeID()) {
-        bool result = CFBooleanGetValue((CFBooleanRef)value);
-        CFRelease(value);
-        return result;
-    }
-
-    if (value) CFRelease(value);
-    return true;
-}
-#else
-bool InputEditorUI::isNaturalScrollEnabled() {
-    return false;
-}
-#endif
-
 CCPoint InputEditorUI::getRealMousePos() {
     #ifdef GEODE_IS_WINDOWS
     auto director = CCDirector::get();
@@ -153,252 +117,8 @@ CCPoint InputEditorUI::getRealMousePos() {
     #endif
 }
 
-// TODO FIX DEVTOOLS
 bool InputEditorUI::isInDevtools() {
-    return false; //getMousePos() == getRealMousePos() && devtools::isOpen();
-}
-
-bool InputEditorUI::onScroll() {
-    auto quickVolume = CCScene::get()->getChildByID("hjfod.quick-volume-controls/overlay");
-    if (quickVolume) {
-        auto scale9 = quickVolume->getChildByType<CCScale9Sprite>(0);
-        if (scale9->getOpacity() != 0) return false;
-    }
-    auto editorPause = CCScene::get()->getChildByType<EditorPauseLayer>(0);
-    if (editorPause) return false;
-
-    auto fields = m_fields.self();
-    float x = fields->m_scroll.x;
-    float y = fields->m_scroll.y;
-
-    if (fields->m_scroll.equals({0.f, 0.f})) {
-        return false;
-    }
-
-    #ifdef GEODE_IS_MACOS
-    int naturalMult = isNaturalScrollEnabled() ? 1 : -1;
-    float xMult = 1 * naturalMult;
-    float yMult = 1 * naturalMult;
-    #else
-    float xMult = 1;
-    float yMult = -1;
-    #endif
-
-    for (auto alert : fields->m_activeAlerts) {
-        if (alert && alert->getParentByType<CCScene>() && nodeIsVisible(alert)) {
-            return false;
-        }
-    }
-
-    if (m_editorLayer->m_playbackMode == PlaybackMode::Playing) return false;
-
-    auto mousePos = getMousePos();
-
-    if (m_dpadMoveNode) {
-        auto scrollNode = m_dpadMoveNode->getChildByID("alphalaneous.editortab_api/edit-button-scroll-layer");
-        if (scrollNode) {
-            if (nodeIsVisible(scrollNode) && isPointInsideNode(scrollNode, mousePos)) return false;
-        }
-    }
-
-    if (isInDevtools()) return false;
-    
-    if (mousePos.y < tinker::utils::ui::getToolbarHeight()) {
-        auto currentTab = alpha::editor_tabs::getCurrentTab();
-        if (currentTab) {
-            auto node = currentTab->getNode();
-            if (node && node->getUserFlag("disable-editor-scroll"_spr)) {
-                return false;
-            }
-        }
-    }
-
-    for (auto textInput : fields->m_allTextInputs) {
-        auto parent = textInput->getParentByType<geode::TextInput>();
-        if (!parent) continue;
-
-        if (nodeIsVisible(parent) && isPointInsideNode(parent, mousePos)) {
-            return false;
-        }
-    }
-
-    if (ScrollableObjects::isEnabled() && !ScrollableObjects::get()->canScroll()) {
-        return false;
-    }
-
-    if (BetterSelect::isEnabled() && BetterSelect::get()->hoveringObjects()) {
-        return false;
-    }
-
-    if (CCKeyboardDispatcher::get()->getShiftKeyPressed()) {
-        std::swap(x, y);
-    }
-
-    auto layer = m_editorLayer->m_objectLayer;
-
-    if (CCKeyboardDispatcher::get()->getControlKeyPressed()) {
-        if (fields->m_moveX) layer->stopAction(fields->m_moveX);
-        if (fields->m_moveY) layer->stopAction(fields->m_moveY);
-        fields->m_activeScroll = false;
-
-        if (!fields->m_activeZoom) {
-            fields->m_targetScale = layer->getScale();
-            fields->m_startSwipe = layer->convertToNodeSpace(m_swipeStart);
-            fields->m_activeZoom = true;
-        }
-        fields->m_targetScale = std::max(fields->m_targetScale, tinker::utils::settings::get<float, "zoom-minimum">());
-
-        auto winSize = CCDirector::get()->getWinSize();
-
-        float zoomFactor = 1.05f;
-        float zoomSpeed = 0.2f;
-
-        #ifdef GEODE_IS_MACOS
-        float newY = (y * tinker::utils::settings::get<float, "zoom-multiplier">()) * -yMult;
-        #else
-        float newY = (y * tinker::utils::settings::get<float, "zoom-multiplier">()) * yMult;
-        #endif
-
-        newY *= (tinker::utils::settings::get<bool, "invert-zoom-scroll">() ? -1 : 1);
-
-        auto oldScale = fields->m_targetScale;
-
-        float newScale = fields->m_targetScale * std::powf(zoomFactor, -newY * zoomSpeed);
-        fields->m_targetScale = std::clamp(newScale, tinker::utils::settings::get<float, "zoom-minimum">(), tinker::utils::settings::get<float, "zoom-maximum">());
-
-        if (tinker::utils::settings::get<bool, "smooth-scroll-enabled">()) {
-            if (oldScale != fields->m_targetScale) {
-                if (fields->m_scale) layer->stopAction(fields->m_scale);
-
-                fields->m_scale = CCEaseOut::create(CCValueTo<float>::create(0.1f * fields->m_speedScale, std::clamp(layer->getScale(), tinker::utils::settings::get<float, "zoom-minimum">(), tinker::utils::settings::get<float, "zoom-maximum">()), fields->m_targetScale, [this, layer, fields, winSize] (float t, float start, float end, float& scale) {
-                    scale = start + (end - start) * t;
-                    if (scale == 0.f) return;
-
-                    if (tinker::utils::settings::get<bool, "zoom-to-cursor">()) {
-                        auto mousePos = tinker::utils::ui::rotatePointAroundPivot(getMousePos(), winSize / 2.f, m_editorLayer->m_gameState.m_cameraAngle);
-                        auto prevPos = layer->convertToNodeSpace(mousePos);
-                    
-                        updateZoom(scale);
-
-                        auto newPos = layer->convertToWorldSpace(prevPos);
-                        layer->setPosition(layer->getPosition() + mousePos - newPos);
-                    }
-                    else {
-                        updateZoom(scale);
-                    }
-                    m_swipeStart = layer->convertToWorldSpace(fields->m_startSwipe);
-                    constrainGameLayerPosition();
-                    updateSlider();
-                }), 1.2f);
-
-                layer->runAction(fields->m_scale);
-            }
-        }
-        else {
-            fields->m_activeZoom = false;
-
-            if (tinker::utils::settings::get<bool, "zoom-to-cursor">()) {
-                auto mousePos = tinker::utils::ui::rotatePointAroundPivot(getMousePos(), winSize / 2.f, m_editorLayer->m_gameState.m_cameraAngle);
-                if (mousePos.equals({0.f, 0.f})) return true;
-                
-                auto prevPos = layer->convertToNodeSpace(mousePos);
-            
-                if (fields->m_targetScale == 0.f) return true;
-                updateZoom(fields->m_targetScale);
-
-                auto newPos = layer->convertToWorldSpace(prevPos);
-                layer->setPosition(layer->getPosition() + mousePos - newPos);
-            }
-            else {
-                if (fields->m_targetScale == 0.f) return true;
-                updateZoom(fields->m_targetScale);
-            }
-            m_swipeStart = layer->convertToWorldSpace(fields->m_startSwipe);
-            constrainGameLayerPosition();
-            updateSlider();
-        }
-        return true;
-    }
-    if (fields->m_scale) layer->stopAction(fields->m_scale);
-    fields->m_activeZoom = false;
-
-    if (!fields->m_activeScroll) {
-        fields->m_targetPos = layer->getPosition();
-        fields->m_startSwipe = layer->convertToNodeSpace(m_swipeStart);
-        fields->m_activeScroll = true;
-    }
-
-    float multiplier = tinker::utils::settings::get<float, "scroll-multiplier">();
-
-    float newX = (x * multiplier) * xMult;
-    float newY = (y * multiplier) * yMult;
-
-    if (tinker::utils::settings::get<bool, "invert-vertical-scroll">()) {
-        newY *= -1;
-    }
-    if (tinker::utils::settings::get<bool, "invert-horizontal-scroll">()) {
-        newX *= -1;
-    }
-
-    auto newPos = tinker::utils::ui::rotatePointAroundPivot({newX, newY}, {0.f, 0.f}, m_editorLayer->m_gameState.m_cameraAngle);
-
-    auto oldPos = fields->m_targetPos;
-    fields->m_targetPos = fields->m_targetPos + newPos;
-
-    if (tinker::utils::settings::get<bool, "smooth-scroll-enabled">()) {
-        if (oldPos.x != fields->m_targetPos.x) {
-            if (fields->m_moveX) layer->stopAction(fields->m_moveX);
-            fields->m_moveX = CCEaseOut::create(CCCallbackAction::create(CCMoveToX::create(0.1f * fields->m_speedScale, fields->m_targetPos.x), [this, fields] (auto target) {
-                m_swipeStart = m_editorLayer->m_objectLayer->convertToWorldSpace(fields->m_startSwipe);
-                constrainGameLayerPosition();
-                updateSlider();
-            }), 1.2f);
-            layer->runAction(fields->m_moveX);
-        }
-        if (oldPos.y != fields->m_targetPos.y) {
-            if (fields->m_moveY) layer->stopAction(fields->m_moveY);
-            fields->m_moveY = CCEaseOut::create(CCCallbackAction::create(CCMoveToY::create(0.1f * fields->m_speedScale, fields->m_targetPos.y), [this, fields] (auto target) {
-                m_swipeStart = m_editorLayer->m_objectLayer->convertToWorldSpace(fields->m_startSwipe);
-                constrainGameLayerPosition();
-                updateSlider();
-            }), 1.2f);
-            layer->runAction(fields->m_moveY);
-        }
-    }
-    else {
-        fields->m_activeScroll = false;
-        layer->setPosition(fields->m_targetPos);
-        m_swipeStart = m_editorLayer->m_objectLayer->convertToWorldSpace(fields->m_startSwipe);
-        constrainGameLayerPosition();
-        updateSlider();
-    }
-
-    return true;
-}
-
-void InputLevelEditorLayer::checkScrolling(float dt) {
-    auto fields = InputEditorUI::get()->m_fields.self();
-
-    fields->m_speedScale = dt / CCDirector::get()->getDeltaTime();
-
-    if (!tinker::utils::settings::get<bool, "smooth-scroll-enabled">()) {
-        fields->m_activeScroll = false;
-        fields->m_activeZoom = false;
-        return;
-    }
-
-    fields->m_activeScroll = [this, fields] -> bool {
-        if (fields->m_activeScroll) {
-            if (fields->m_moveX && !fields->m_moveX->isDone()) {
-                return true;
-            }
-            if (fields->m_moveY && !fields->m_moveY->isDone()) {
-                return true;
-            }
-        }
-        return false;
-    }();
-    fields->m_activeZoom = fields->m_scale && !fields->m_scale->isDone();
+    return getMousePos() == getRealMousePos() && devtools::isOpen();
 }
 
 void InputEditorUI::addActiveAlert(CCNode* alert) {
@@ -432,15 +152,16 @@ void InputEditorUI::removeActiveInput(CCTextInputNode* input) {
 bool InputEditorUI::scrollWheel(float y, float x) {
     auto fields = m_fields.self();
 
-    bool stillEditorScroll = false;
-    auto smoothScroll = tinker::utils::mod::getMod<"prevter.smooth-scroll">();
-    bool hasSmoothScroll = false;
-    if (smoothScroll) {
-        hasSmoothScroll = smoothScroll->getSettingValue<bool>("scroll-enable-in-editor");
-    }
+    #ifndef GEODE_IS_MACOS
+    x = fields->m_scroll.x * 12.f;
+    #endif
 
-    if (hasSmoothScroll) {
-        stillEditorScroll = std::abs(fields->m_scrollFromEditor) > 0.1 || std::abs(fields->m_scrollFromEditor) > std::abs(y);
+    auto mousePos = getMousePos();
+
+    if (m_editorLayer->m_playbackMode == PlaybackMode::Playing) return false;
+
+    if (CCScene::get()->getChildByType<EditorPauseLayer>(0)) {
+        return false;
     }
 
     for (auto alert : fields->m_activeAlerts) {
@@ -453,34 +174,212 @@ bool InputEditorUI::scrollWheel(float y, float x) {
         return false;
     }
 
-    auto editorPause = CCScene::get()->getChildByType<EditorPauseLayer>(0);
-    if (editorPause) {
-        return false;
+    if (ScrollableObjects::isEnabled() && ScrollableObjects::get()->tryScroll(y)) {
+        return true;
     }
 
-    if (ScrollableObjects::isEnabled() && !ScrollableObjects::get()->canScroll() && !stillEditorScroll) {
-        auto activeTab = alpha::editor_tabs::getCurrentTab();
-        if (activeTab && nodeIsVisible(activeTab->getNode())) {
-            auto node = activeTab->getNode();
-            bool invertScroll = ScrollableObjects::getSetting<bool, "invert-scroll">();
-            float multiplier = fields->m_tabModifierHeld ? ScrollableObjects::getSetting<float, "speed-modifier">() : 1;
-
-            auto scrollFields = static_cast<SOEditButtonBar*>(static_cast<EditButtonBar*>(node))->m_fields.self();
-
-            // only allow scroll to propagate through the editor, not itself
-            if (scrollFields->m_scrollLayer && isPointInsideNode(scrollFields->m_scrollLayer, getMousePos())) {
-                scrollFields->m_scrollLayer->setVerticalScrollWheel(true);
-                scrollFields->m_scrollLayer->scrollWheel(y * multiplier * (invertScroll ? -1 : 1), 0.f);
-                scrollFields->m_scrollLayer->setVerticalScrollWheel(false);
-
-                fields->m_scrollFromEditor = 0.f;
-                return true;
+    if (mousePos.y < tinker::utils::ui::getToolbarHeight()) {
+        auto currentTab = alpha::editor_tabs::getCurrentTab();
+        if (currentTab) {
+            auto node = currentTab->getNode();
+            if (node && node->getUserFlag("disable-editor-scroll"_spr)) {
+                return false;
             }
         }
     }
-    fields->m_scrollFromEditor = y;
-    return onScroll();
-    //return EditorUI::scrollWheel(y, x);
+
+    if (m_dpadMoveNode && nodeIsVisible(m_dpadMoveNode)) {
+        log::info("here");
+        auto scrollNode = m_dpadMoveNode->getChildByID("alphalaneous.editortab_api/edit-button-scroll-layer");
+        if (scrollNode && isPointInsideNode(scrollNode, mousePos)) {
+            return false;
+        }
+    }
+
+    if (BetterSelect::isEnabled() && BetterSelect::get()->hoveringObjects()) {
+        return false;
+    }
+
+    fields->m_startSwipe = m_editorLayer->m_objectLayer->convertToNodeSpace(m_swipeStart);
+    bool smooth = tinker::utils::settings::get<bool, "smooth-scroll-enabled">();
+
+    if (CCKeyboardDispatcher::get()->getControlKeyPressed()) {
+        float zoomMin = tinker::utils::settings::get<float, "zoom-minimum">();
+        float zoomMax = tinker::utils::settings::get<float, "zoom-maximum">();
+        float zoomMultiplier = tinker::utils::settings::get<float, "zoom-multiplier">() / 12.f;
+        bool zoomToCursor = tinker::utils::settings::get<bool, "zoom-to-cursor">();
+        bool invertZoom = tinker::utils::settings::get<bool, "invert-zoom-scroll">();
+        bool exponentialZoom = tinker::utils::settings::get<bool, "exponential-zoom">();
+
+        if (smooth) {
+            int dir = y > 0.f ? -1 : 1;
+            if (invertZoom) dir *= -1;
+
+            float sensitivity = GameManager::get()->m_scrollSensitivity;
+            fields->m_zoomVelocity += sensitivity * (0.1f * zoomMultiplier) * dir;
+        
+            if (!fields->m_zoomDecayActive) {
+                schedule(schedule_selector(InputEditorUI::updateZoomDecay));
+                fields->m_zoomDecayActive = true;
+            }
+            return true;
+        }
+        else {
+            unschedule(schedule_selector(InputEditorUI::updateZoomDecay));
+            fields->m_zoomVelocity = 0.f;
+            fields->m_zoomDecayActive = false;
+
+            int dir = y > 0.f ? -1 : 1;
+            if (invertZoom) dir *= -1;
+
+            float zoom = 1.f;
+            if (exponentialZoom) {
+                float zoomFactor = 1.05f;
+
+                zoom = m_editorLayer->m_objectLayer->getScale() * std::pow(zoomFactor, dir * zoomMultiplier);
+                zoom = std::clamp(zoom, zoomMin, zoomMax);
+            }
+            else {
+                zoom = m_editorLayer->m_objectLayer->getScale() + (0.1f * zoomMultiplier) * dir;
+                zoom = std::clamp(std::round(zoom / 0.1f + 0.001f) * 0.1f, zoomMin, zoomMax);
+            }
+
+            if (zoomToCursor) {
+                auto winSize = CCDirector::get()->getWinSize();
+                auto rotatedMouse = tinker::utils::ui::rotatePointAroundPivot(mousePos, winSize / 2.f, m_editorLayer->m_gameState.m_cameraAngle);
+
+                updateZoom(zoom, rotatedMouse);
+            }
+            else {
+                updateZoom(zoom);
+            }
+
+            m_swipeStart = m_editorLayer->m_objectLayer->convertToWorldSpace(fields->m_startSwipe);
+
+            return true;
+        }
+    }
+
+    if (CCKeyboardDispatcher::get()->getShiftKeyPressed()) {
+        std::swap(x, y);
+        x *= -1;
+    }
+
+    if (tinker::utils::settings::get<bool, "invert-vertical-scroll">()) {
+        y *= -1;
+    }
+
+    if (tinker::utils::settings::get<bool, "invert-horizontal-scroll">()) {
+        x *= -1;
+    }
+
+    float multiplier = tinker::utils::settings::get<float, "scroll-multiplier">() / 12.f;
+    x *= multiplier;
+    y *= multiplier;
+
+    if (smooth) {
+        float sensitivity = GameManager::get()->m_scrollSensitivity;
+        m_panVelocityX += sensitivity * x;
+        m_panVelocityY += sensitivity * y;
+
+        if (!m_panDecayActive) {
+            schedule(schedule_selector(EditorUI::updatePanDecay));
+            m_panDecayActive = true;
+        }
+    }
+    else {
+        unschedule(schedule_selector(EditorUI::updatePanDecay));
+        m_panVelocityX = 0.f;
+        m_panVelocityY = 0.f;
+        m_panDecayActive = false;
+
+        auto rotated = tinker::utils::ui::rotatePointAroundPivot({x, y}, {0.f, 0.f}, m_editorLayer->m_gameState.m_cameraAngle);
+
+        moveGamelayer(rotated);
+        updateSlider();
+
+        m_swipeStart = m_editorLayer->m_objectLayer->convertToWorldSpace(fields->m_startSwipe);
+    }
+
+    return true;
+}
+
+void InputEditorUI::updatePanDecay(float dt) {
+    auto fields = m_fields.self();
+
+    float stepX = m_panVelocityX * dt * 15.f;
+    float stepY = m_panVelocityY * dt * 15.f;
+
+    m_panVelocityX -= stepX;
+    m_panVelocityY -= stepY;
+
+    if (std::abs(m_panVelocityX) < 0.1f) {
+        stepX += m_panVelocityX;
+        m_panVelocityX = 0.f;
+    }
+    if (std::abs(m_panVelocityY) < 0.1f) {
+        stepY += m_panVelocityY;
+        m_panVelocityY = 0.f;
+    }
+
+    auto rotated = tinker::utils::ui::rotatePointAroundPivot({stepX, stepY}, {0.f, 0.f}, m_editorLayer->m_gameState.m_cameraAngle);
+
+    moveGamelayer(rotated);
+    updateSlider();
+
+    m_swipeStart = m_editorLayer->m_objectLayer->convertToWorldSpace(fields->m_startSwipe);
+
+    if (m_panVelocityX == 0.f && m_panVelocityY == 0.f) {
+        unschedule(schedule_selector(EditorUI::updatePanDecay));
+        m_panDecayActive = false;
+    }  
+}
+
+void InputEditorUI::updateZoomDecay(float dt) {
+    auto fields = m_fields.self();
+    
+    float step = fields->m_zoomVelocity * dt * 15.f;
+
+    fields->m_zoomVelocity -= step;
+
+    if (std::abs(fields->m_zoomVelocity) < 0.01f) {
+        fields->m_zoomVelocity = 0.f;
+    }
+
+    float zoomMin = tinker::utils::settings::get<float, "zoom-minimum">();
+    float zoomMax = tinker::utils::settings::get<float, "zoom-maximum">();
+    bool zoomToCursor = tinker::utils::settings::get<bool, "zoom-to-cursor">();
+    bool exponentialZoom = tinker::utils::settings::get<bool, "exponential-zoom">();
+
+    float zoom = 1.f;
+    if (exponentialZoom) {
+        float zoomFactor = 1.05f;
+        float zoomSpeed = 10.f;
+
+        zoom = m_editorLayer->m_objectLayer->getScale() * std::pow(zoomFactor, step * zoomSpeed);
+    }
+    else {
+        zoom = m_editorLayer->m_objectLayer->getScale() + step;
+    }
+
+    zoom = std::clamp(zoom, zoomMin, zoomMax);
+
+    if (zoomToCursor) {
+        auto winSize = CCDirector::get()->getWinSize();
+        auto mousePos = tinker::utils::ui::rotatePointAroundPivot(getMousePos(), winSize / 2.f, m_editorLayer->m_gameState.m_cameraAngle);
+
+        updateZoom(zoom, mousePos);
+    }
+    else {
+        updateZoom(zoom);
+    }
+
+    m_swipeStart = m_editorLayer->m_objectLayer->convertToWorldSpace(fields->m_startSwipe);
+
+    if (fields->m_zoomVelocity == 0.f) {
+        unschedule(schedule_selector(InputEditorUI::updateZoomDecay));
+        fields->m_zoomDecayActive = false;
+    }  
 }
 
 /*bool InputEditorUI::onTouchBegan(CCTouch* touch, geode::Function<bool(CCTouch* touch)> next) {

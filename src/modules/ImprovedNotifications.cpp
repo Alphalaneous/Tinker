@@ -1,6 +1,4 @@
 #include "modules/ImprovedNotifications.hpp"
-#include "Geode/loader/Log.hpp"
-#include "Geode/utils/cocos.hpp"
 #include "nodes/AnimatedNotification.hpp"
 #include <Geode/binding/EditorUI.hpp>
 #include <Geode/binding/TextAlertPopup.hpp>

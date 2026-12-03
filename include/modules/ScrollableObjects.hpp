@@ -9,9 +9,10 @@
 
 class $module(ScrollableObjects) {
     bool m_callbacksAdded = false;
+    bool m_speedModifierHeld = false;
 
     void onEditor();
-    bool canScroll();
+    bool tryScroll(float y);
     bool onToggled(bool state);
     bool onSettingChanged(std::string_view key, const matjson::Value& value);
 

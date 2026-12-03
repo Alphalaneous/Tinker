@@ -293,16 +293,14 @@ void LayerInput::updateDisplay() {
 
     m_input->setTextColor(isLocked ? ccColor4B{255, 200, 90, 255} : ccColor4B{255, 255, 255, 255});
 
-    //m_input->getInputNode()->refreshLabel();
-
     if (layerLocking) {
         xOffset = 1.5f;
-        setContentSize(m_input->getScaledContentSize() + CCSize{m_lockBtn->getContentWidth() + xOffset * 2.f, 0.f});
+        setContentSize(m_input->getScaledContentSize() + CCSize{m_lockBtn->getContentWidth() + xOffset * 2.f, 2.f});
         m_input->setAnchorPoint({0.f, 0.5f});
         m_input->setPosition({xOffset, getContentHeight() / 2.f});
     }
     else {
-        setContentSize(m_input->getScaledContentSize() + CCSize{5.f, 0.f});
+        setContentSize(m_input->getScaledContentSize() + CCSize{5.f, 2.f});
         m_input->setAnchorPoint({0.5f, 0.5f});
         m_input->setPosition({getContentWidth() / 2.f, getContentHeight() / 2.f});
     }
@@ -316,13 +314,6 @@ void LayerInput::updateDisplay() {
 
     m_lockBtn->setPosition({getContentWidth() - m_lockBtn->getContentWidth() / 2.f - xOffset, getContentHeight() / 2.f});
 
-    if (m_lastLayerLockState != layerLocking) {
-        auto parent = getParent();
-        if (parent) {
-            parent->updateLayout();
-        }
-    }
-
     editor->m_layerPrevBtn->setEnabled(!isBase);
     editor->m_layerPrevBtn->setOpacity(isBase ? 175 : 255);
     editor->m_layerPrevBtn->setColor(isBase ? ccColor3B{166, 166, 166} : ccColor3B{255, 255, 255});
@@ -333,6 +324,11 @@ void LayerInput::updateDisplay() {
 
     editor->m_goToBaseBtn->setVisible(!isBase);
     editor->m_layerPlusBtn->setVisible(false);
+
+    auto parent = getParent();
+    if (parent) {
+        parent->updateLayout();
+    }
 
     m_lastLayerLockState = layerLocking;
 }

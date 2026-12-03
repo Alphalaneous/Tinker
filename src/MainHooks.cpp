@@ -109,8 +109,24 @@ bool MainEditorUI::init(LevelEditorLayer* editorLayer) {
         EditorZoomEvent().send(editorLayer->m_objectLayer->getScale());
     }));
 
+    /*auto mirror = alpha::ui::MirrorNode::create(this);
+    mirror->showOriginal(false);
+    mirror->setPosition(m_editorLayer->getContentSize() / 2.f);
+    mirror->setZOrder(100);
+    m_editorLayer->addChild(mirror);*/
+
     return true;
 }
+
+/*#include <Geode/modify/CCNode.hpp>
+
+class $modify(CCNode) {
+
+    bool isVisible() {
+        if (typeinfo_cast<EditorUI*>(this)) return true;
+        return CCNode::isVisible();
+    }
+};*/
 
 void MainEditorUI::showUI(bool show) {
     EditorUI::showUI(show);

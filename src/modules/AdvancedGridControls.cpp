@@ -787,12 +787,14 @@ GameObject* AGCEditorUI::onCreateObject(int id) {
         auto multX = AdvancedGridControls::get()->getGridMultiplierX();
         auto multY = AdvancedGridControls::get()->getGridMultiplierY();
 
-        ret->updateCustomScaleX(ret->m_pixelScaleX * multX);
-        ret->updateCustomScaleY(ret->m_pixelScaleY * multY);
+        if (ret->getScaleX() != multX && ret->getScaleY() != multY) {
+            ret->updateCustomScaleX(ret->m_pixelScaleX * ret->getScaleX() * multX);
+            ret->updateCustomScaleY(ret->m_pixelScaleY * ret->getScaleY() * multY);
+        }
 
         removeOffset(ret);
 
-        CCPoint offset = GameToolbox::getRelativeOffset(ret, ::offsetForKey(ret->m_objectID));
+        auto offset = GameToolbox::getRelativeOffset(ret, ::offsetForKey(ret->m_objectID));
         ret->setPosition(ret->getPosition() + offset);
         m_editorLayer->removeObjectFromSection(ret);
         m_editorLayer->addToSection(ret);

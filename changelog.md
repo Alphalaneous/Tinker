@@ -1,3 +1,16 @@
+# 1.2.0-beta.12
+- <c-dddddd>Fix crash when changing Scrollable Toolbar scrollbar height and y offset</c>
+- <c-dddddd>Fix misalignment of the scroll layer when the scrollbar height and y offset weren't default</c>
+- <c-dddddd>Scrollable Toolbar Scrollbar touch now extends to the bottom of the screen</c>
+- <c-dddddd>Using the scroll wheel above the scrollbar on a toolbar now works again</c>
+- <c-dddddd>Remove Object Summary for Android32 due to it crashing for some reason</c>
+- <c-dddddd>Use robs scroll implementation in the editor rather than a custom one</c>
+- <c-dddddd>Add Exponential Zoom option, on by default, but now it can be disabled</c>
+- <c-dddddd>Fix Advanced Grid Controls causing the scale of objects to be lost when placing based on the last selected</c>
+- <c-dddddd>Adjust layer input background height</c>
+- <c-dddddd>Fix layer buttons slightly shifting on "All" Layer</c>
+- <c-dddddd>Object Preview now properly shows the color of the selected object on the preview</c>
+
 # 1.2.0-beta.11
 - <c-dddddd>Fix live colors being positioned wrong during playtest</c>
 - <c-dddddd>Fix scale controls persisting their last XY scale on other objects</c>

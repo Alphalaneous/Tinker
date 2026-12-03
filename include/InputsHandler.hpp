@@ -2,7 +2,6 @@
 
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
-#include <Geode/modify/LevelEditorLayer.hpp>
 #include <Geode/modify/EditorPauseLayer.hpp>
 #include <Geode/modify/AppDelegate.hpp>
 #include <Geode/loader/Priority.hpp>
@@ -45,21 +44,11 @@ class $modify(InputEditorUI, EditorUI) {
         std::set<geode::TextInput*> m_textInputs{};
         std::set<CCTextInputNode*> m_allTextInputs{};
 
-        geode::Ref<cocos2d::CCActionInterval> m_moveX = nullptr;
-        geode::Ref<cocos2d::CCActionInterval> m_moveY = nullptr;
-        geode::Ref<cocos2d::CCActionInterval> m_scale = nullptr;
-
-        cocos2d::CCPoint m_targetPos{};
         cocos2d::CCPoint m_startSwipe{};
         cocos2d::CCPoint m_scroll{};
 
-        bool m_activeScroll = false;
-        bool m_activeZoom = false;
-        bool m_tabModifierHeld = false;
         bool m_blockPause = false;
 
-        float m_scrollFromEditor = false;
-        float m_targetScale = false;
         float m_speedScale = false;
 
         geode::Ref<cocos2d::CCTouch> m_touch1 = nullptr;
@@ -76,7 +65,8 @@ class $modify(InputEditorUI, EditorUI) {
         cocos2d::CCTargetedTouchDelegate* m_touchedGizmoChild = nullptr;
         GameObject* m_activeGizmoTouch = nullptr;
 
-        //tinker::ui::TouchForward* m_forward = nullptr;
+        float m_zoomVelocity = 0.f;
+        bool m_zoomDecayActive = false;
     };
 
     static bool isEnabled() {
@@ -84,8 +74,9 @@ class $modify(InputEditorUI, EditorUI) {
     }
 
     bool init(LevelEditorLayer* editorLayer);
-    bool onScroll();
     bool scrollWheel(float y, float x);
+    void updatePanDecay(float dt);
+    void updateZoomDecay(float dt);
 
     void addActiveAlert(CCNode* alert);
     void removeActiveAlert(CCNode* alert);
@@ -94,8 +85,6 @@ class $modify(InputEditorUI, EditorUI) {
     void removeActiveInput(CCTextInputNode* input);
 
     bool hasActiveAlerts();
-
-    bool isNaturalScrollEnabled();
 
     bool tryCancelGizmo(cocos2d::CCTouch* touch);
 
@@ -114,10 +103,6 @@ class $modify(InputEditorUI, EditorUI) {
     void onPause(cocos2d::CCObject* sender);
 
     static InputEditorUI* get();
-};
-
-class $modify(InputLevelEditorLayer, LevelEditorLayer) {
-    void checkScrolling(float dt);
 };
 
 class $modify(InputEditorPauseLayer, EditorPauseLayer) {

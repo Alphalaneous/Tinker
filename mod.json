@@ -179,6 +179,11 @@
 			"name": "Enable Zoom to Cursor",
 			"description": "Make scroll wheel zooming based on the cursor position."
 		},
+		"exponential-zoom": {
+			"type": "bool",
+			"default": true,
+			"name": "Exponential Zoom"
+		},
 		"zoom-minimum": {
 			"type": "float",
 			"default": 0.1,
@@ -269,7 +274,8 @@
 			"type": "bool",
 			"default": true,
 			"name": "Enable Object Summary",
-			"description": "Add a button in the level settings to view how many of each object there are."
+			"description": "Add a button in the level settings to view how many of each object there are.",
+			"platforms": ["win", "mac", "ios", "android64"]
 		},
 		"OldColorTriggers-enabled": {
 			"type": "bool",

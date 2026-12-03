@@ -131,8 +131,6 @@ void PlacePreviewNode::update(float dt) {
     auto editorPause = CCScene::get()->getChildByType<EditorPauseLayer>(0);
     bool hasPopup = editorPause || InputEditorUI::get()->hasActiveAlerts();
 
-    log::info("hasPopup: {}", hasPopup);
-
     if (!hasPopup) {
         m_objectRender->setVisible(m_objectVisible);
         m_objectRender->setPosition(m_objectPos);
@@ -230,6 +228,16 @@ void PlacePreviewNode::hoverMoved(Hover* touch) {
 
 void PlacePreviewNode::updateObjectColor() {
     auto editor = EditorUI::get();
+
+    if (editor->m_selectedObject) {
+        m_hoverObject->m_baseColor->m_colorID = editor->m_selectedObject->m_baseColor->m_colorID;
+        m_hoverObject->m_baseColor->m_hsv = editor->m_selectedObject->m_baseColor->m_hsv;
+        m_hoverObject->m_baseColor->m_usesHSV = editor->m_selectedObject->m_baseColor->m_usesHSV;
+        m_hoverObject->m_baseColor->m_opacity = editor->m_selectedObject->m_baseColor->m_opacity;
+
+        tinker::utils::objects::updateGameObjectColor(m_hoverObject);
+        return;
+    }
 
     if (PreviewObjectColors::isEnabled()) {
         if (m_hoverObject->m_baseColor) {

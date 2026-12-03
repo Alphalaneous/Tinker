@@ -14,7 +14,9 @@ bool ScrollableObjects::onSettingChanged(std::string_view key, const matjson::Va
         auto bar = static_cast<SOEditButtonBar*>(static_cast<EditButtonBar*>(tab->getNode()));
         if (!bar) continue;
 
-        bar->updateBar();
+        bar->runAction(CallFuncExt::create([bar] {
+            bar->updateBar();
+        }));
     }
 
     return true;
@@ -33,6 +35,8 @@ bool ScrollableObjects::onToggled(bool state) {
         removeEventListener("switch-tab");
         removeEventListener("switch-mode");
         removeEventListener("tab-loaded");
+        removeEventListener("speed-modifier");
+
         editor->removeEventListener("tab-initialized");
 
         if (fields->m_groupsGotoMenu) {
@@ -158,6 +162,10 @@ void ScrollableObjects::onEditor() {
             bar->loadItems();
         }
     });
+
+    addEventListener("speed-modifier", KeybindSettingPressedEvent(Mod::get(), "ScrollableObjects-speed-modifier-key"), [this] (Keybind const& keybind, bool down, bool repeat, double timestamp) {
+        m_speedModifierHeld = down;
+    });
 }
 
 void ScrollableObjects::initializeTab(alpha::editor_tabs::Tab* tab) {
@@ -183,7 +191,7 @@ void ScrollableObjects::initializeTab(alpha::editor_tabs::Tab* tab) {
     }
 }
 
-bool ScrollableObjects::canScroll() {
+bool ScrollableObjects::tryScroll(float y) {
     auto editorUI = EditorUI::get();
     if (!editorUI) return false;
 
@@ -191,27 +199,34 @@ bool ScrollableObjects::canScroll() {
     auto tab = alpha::editor_tabs::getCurrentTabID();
 
     if (mode == alpha::editor_tabs::Edit && tab == "edit") {
-        return true;
+        return false;
     }
     if (mode == alpha::editor_tabs::Delete && tab == "delete") {
-        return true;
+        return false;
     }
     if (mode == alpha::editor_tabs::View && tab == "start-pos-switcher"_spr) {
-        return true;
+        return false;
     }
 
     auto currentTab = alpha::editor_tabs::getCurrentTab();
-    if (!currentTab) return true;
+    if (!currentTab) return false;
     
     auto node = static_cast<SOEditButtonBar*>(static_cast<EditButtonBar*>(currentTab->getNode()));
-    if (!node) return true;
+    if (!node) return false;
     
     auto scrollFields = node->m_fields.self();
-    if (!scrollFields->m_scrollLayer) return true;
+    if (!scrollFields->m_scrollLayer) return false;
 
-    if (alpha::utils::isPointInsideNode(scrollFields->m_scrollLayer, getMousePos())) {
-        return false;
-    }
+    if (!alpha::utils::isPointInsideNode(scrollFields->m_scrollLayer, getMousePos())
+        && !alpha::utils::isPointInsideNode(scrollFields->m_scrollBar, getMousePos())) return false;
+
+    bool invertScroll = ScrollableObjects::getSetting<bool, "invert-scroll">();
+    float multiplier = m_speedModifierHeld ? getSetting<float, "speed-modifier">() : 1;
+
+    // only allow scroll to propagate through the editor, not itself
+    scrollFields->m_scrollLayer->setVerticalScrollWheel(true);
+    scrollFields->m_scrollLayer->scrollWheel(y * multiplier * (invertScroll ? -1 : 1), 0.f);
+    scrollFields->m_scrollLayer->setVerticalScrollWheel(false);
 
     return true;
 }
@@ -373,16 +388,19 @@ void SOEditButtonBar::updateBar() {
     auto self = typeinfo_cast<alpha::editor_tabs::EditorTab*>(this);
     if (!self) return;
 
+    if (!fields->m_container) return;
+
     auto size = getContentSize();
 
     fields->m_container->setContentSize(size);
 
-    float scrollHeight = ScrollableObjects::getSetting<float, "scrollbar-height">();
     float bottomPadding = ScrollableObjects::getSetting<float, "y-offset">();
+    float scrollHeight = ScrollableObjects::getSetting<float, "scrollbar-height">() + bottomPadding;
+
     float scrollPadding = 2.f;
     float topPadding = 6.f;
 
-    auto newSize = CCSize{size.width + fields->m_widthOffset, size.height - scrollHeight - scrollPadding - bottomPadding - topPadding};
+    auto newSize = CCSize{size.width + fields->m_widthOffset, size.height - scrollHeight - scrollPadding - topPadding};
 
     float gap = 5.f;
     float buttonSize = 40.f;
@@ -397,7 +415,7 @@ void SOEditButtonBar::updateBar() {
     unsigned int totalCols = std::max((self->getAllItems()->count() + self->getRows() - 1) / self->getRows(), fields->m_cols);
     float width = totalCols * buttonSizeGap - gap;
 
-    fields->m_scrollLayer->getContentLayer()->setContentSize({std::max(width * scale + menuPadding * 2.f, newSize.width), size.height - 10.f});
+    fields->m_scrollLayer->getContentLayer()->setContentSize({std::max(width * scale + menuPadding * 2.f, newSize.width), newSize.height + 10.f});
 
     bool isSmall = fields->m_scrollLayer->getContentLayer()->getContentWidth() <= newSize.width;
     bool horizontalSort = isSmall || getID() == "edit-tab-bar" || getID() == "view-tab-bar";
@@ -413,10 +431,11 @@ void SOEditButtonBar::updateBar() {
     fields->m_extrasMenu->updateLayout();
 
     fields->m_scrollLayer->setContentSize(newSize + CCSize{0.f, 10.f});
-    fields->m_scrollLayer->setPosition({0.f, scrollPadding + bottomPadding + scrollHeight - 10.f / 2.f});
+    fields->m_scrollLayer->setPosition({0.f, scrollPadding + scrollHeight - 10.f / 2.f});
 
     fields->m_scrollBar->setContentSize({scrollHeight, newSize.width - 10.f});
-    fields->m_scrollBar->setPosition({fields->m_scrollLayer->boundingBox().getMidX(), bottomPadding + scrollHeight / 2.f});
+    fields->m_scrollBar->setMarginBottom(bottomPadding + 2.f);
+    fields->m_scrollBar->setPosition({fields->m_scrollLayer->boundingBox().getMidX(), scrollHeight / 2.f});
 
     fields->m_separator->setPosition({newSize.width, size.height / 2.f});
 
