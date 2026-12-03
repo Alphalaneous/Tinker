@@ -1,3 +1,6 @@
+# 1.2.0-beta.13
+- <c-dddddd>Pixel object scale hotfix</c>
+
 # 1.2.0-beta.12
 - <c-dddddd>Fix crash when changing Scrollable Toolbar scrollbar height and y offset</c>
 - <c-dddddd>Fix misalignment of the scroll layer when the scrollbar height and y offset weren't default</c>

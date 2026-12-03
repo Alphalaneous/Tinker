@@ -781,15 +781,17 @@ bool AGCEditorUI::handleAction(int action, bool down, double timestamp) {
 }
 
 GameObject* AGCEditorUI::onCreateObject(int id) {
+    bool hadSelected = m_selectedObject && m_selectedObject->m_objectID == id;
+
     auto ret = EditorUI::onCreateObject(id);
     
     if (ret) {
         auto multX = AdvancedGridControls::get()->getGridMultiplierX();
         auto multY = AdvancedGridControls::get()->getGridMultiplierY();
 
-        if (ret->getScaleX() != multX && ret->getScaleY() != multY) {
-            ret->updateCustomScaleX(ret->m_pixelScaleX * ret->getScaleX() * multX);
-            ret->updateCustomScaleY(ret->m_pixelScaleY * ret->getScaleY() * multY);
+        if (!hadSelected) {
+            ret->updateCustomScaleX(ret->getScaleX() * multX);
+            ret->updateCustomScaleY(ret->getScaleY() * multY);
         }
 
         removeOffset(ret);
