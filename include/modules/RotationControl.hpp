@@ -13,7 +13,8 @@ class $module(RotationControl) {
     void onEditor();
 
     bool onSettingChanged(std::string_view key, const matjson::Value& value);
-
+    void resetModifiers();
+    int getPrecision();
 };
 
 class $modify(RCEditorUI, EditorUI) {
@@ -23,6 +24,8 @@ class $modify(RCEditorUI, EditorUI) {
         geode::Ref<CCMenuItemSpriteExtra> m_rotationXYControlsButton = nullptr;
         geode::Ref<XYRotationControl> m_rotationXYControls = nullptr;
     };
+
+    void resetModifiers();
 
     void activateRotationXYControl();
     void deactivateRotationXYControl();

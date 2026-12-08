@@ -1,11 +1,17 @@
 #include "InputsHandler.hpp"
 #include "Events.hpp"
+#include "Geode/cocos/robtop/keyboard_dispatcher/CCKeyboardDispatcher.h"
+#include "Geode/loader/Event.hpp"
+#include "Geode/loader/Priority.hpp"
+#include "Geode/utils/cocos.hpp"
+#include "alphalaneous.alphas-ui-pack/Utils.hpp"
 #include "modules/BetterSelect.hpp"
 #include "modules/ScrollableObjects.hpp"
 #include "modules/Gizmos/Gizmos.hpp"
 #include <alphalaneous.alphas_geode_utils/ObjectModify.hpp>
 #include <alphalaneous.alphas-ui-pack/API.hpp>
 #include <alphalaneous.editortab_api/API.hpp>
+#include <alphalaneous.editor-touch-api/API.hpp>
 #include <geode.devtools/API.hpp>
 #include "utils/Mod.hpp"
 #include "utils/UI.hpp"
@@ -57,6 +63,48 @@ bool InputEditorUI::init(LevelEditorLayer* editorLayer) {
     if (!std::isfinite(editorLayer->m_objectLayer->getPosition().x) || !std::isfinite(editorLayer->m_objectLayer->getPosition().y) || editorLayer->m_level->m_lastBuildSave->count() == 0) {
         editorLayer->m_objectLayer->setPosition({130, tinker::utils::ui::getToolbarHeight() / 2.f});
     }
+
+    addEventListener(alpha::editor_touch::events::MovePinchGesture(), [this] (cocos2d::CCTouch*& touch) {
+        auto previousMid = (m_unkPoint300 + m_unkPoint308) / 2.f;
+        auto point = touch->getLocation();
+
+        if (touch->getID() == m_touchID) {
+            m_unkPoint300 = point;
+        }
+        else if (touch->getID() == m_unk2fc) {
+            m_unkPoint308 = point;
+        }
+
+        auto mid = (m_unkPoint300 + m_unkPoint308) / 2.f;
+
+        auto objectLayer = m_editorLayer->m_objectLayer;
+        objectLayer->setPosition(objectLayer->getPosition() + (mid - previousMid));
+
+        float distance = m_unkPoint300.getDistance(m_unkPoint308);
+
+        if (!m_unk31d) {
+            if (distance <= 1.f || std::abs(distance - m_unk310) < m_unk314) {
+                constrainGameLayerPosition(-100.f, -100.f);
+                updateSlider();
+                return ListenerResult::Stop;
+            }
+
+            m_unk31d = true;
+            m_unk310 = distance;
+        }
+
+        float zoomMin = tinker::utils::settings::get<float, "zoom-minimum">();
+        float zoomMax = tinker::utils::settings::get<float, "zoom-maximum">();
+
+        float zoom = distance / m_unk310 * m_unk318;
+        zoom = std::clamp(zoom, zoomMin, zoomMax);
+
+        if (std::abs(zoom - 1.f) <= 0.02f) zoom = 1.f;
+
+        updateZoom(zoom, mid);
+
+        return ListenerResult::Stop;
+    }, -1);
 
     return true;
 }
@@ -153,6 +201,18 @@ void InputEditorUI::removeActiveInput(CCTextInputNode* input) {
     fields->m_allTextInputs.erase(input);
 }
 
+void InputEditorUI::addActiveInput(geode::TextInput* input) {
+    auto fields = m_fields.self();
+
+    fields->m_allGeodeTextInputs.insert(input);
+}
+
+void InputEditorUI::removeActiveInput(geode::TextInput* input) {
+    auto fields = m_fields.self();
+
+    fields->m_allGeodeTextInputs.erase(input);
+}
+
 bool InputEditorUI::scrollWheel(float y, float x) {
     auto fields = m_fields.self();
 
@@ -195,6 +255,28 @@ bool InputEditorUI::scrollWheel(float y, float x) {
     if (m_dpadMoveNode && nodeIsVisible(m_dpadMoveNode)) {
         auto scrollNode = m_dpadMoveNode->getChildByID("alphalaneous.editortab_api/edit-button-scroll-layer");
         if (scrollNode && isPointInsideNode(scrollNode, mousePos)) {
+            return false;
+        }
+    }
+
+    float scrollCount = y < 0.f ? 1.f : -1.f;
+    if (CCKeyboardDispatcher::get()->getShiftKeyPressed()) {
+        scrollCount /= 10.f;
+    }
+    else if (CCKeyboardDispatcher::get()->getControlKeyPressed()) {
+        scrollCount *= 10.f;
+    }
+
+    for (auto input : fields->m_allTextInputs) {
+        if (nodeIsVisible(input) && isPointInsideNode(input, mousePos)) {
+            InputNodeScrolledEvent(input).send(scrollCount);
+            return false;
+        }
+    }
+
+    for (auto input : fields->m_allGeodeTextInputs) {
+        if (nodeIsVisible(input) && isPointInsideNode(input, mousePos)) {
+            TextInputScrolledEvent(input).send(scrollCount);
             return false;
         }
     }
@@ -672,6 +754,26 @@ void InputEditorPauseLayer::customSetup() {
 }
 
 class $baseModify(InputCCTextInputNode, CCTextInputNode) {
+    void modify() {
+        if (!tinker::utils::mod::shouldLoadTinker()) return;
+
+        addOnEnterCallback([this] {
+            auto editor = InputEditorUI::get();
+            if (editor) {
+                editor->addActiveInput(this);
+            }
+        });
+
+        addOnExitCallback([this] {
+            auto editor = InputEditorUI::get();
+            if (editor) {
+                editor->removeActiveInput(this);
+            }
+        });
+    }
+};
+
+class $baseModify(InputTextInput, geode::TextInput) {
     void modify() {
         if (!tinker::utils::mod::shouldLoadTinker()) return;
 

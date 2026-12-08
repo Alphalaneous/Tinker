@@ -103,20 +103,23 @@ int ImprovedControls::getPrecisionFromFloat(float value) {
 }
 
 void ICEditorUI::activateRotationControl(CCObject* sender) {
+    bool visible = m_rotationControl->isVisible();
     EditorUI::activateRotationControl(sender);
 
-    CCArray* arr = nullptr;
-    if (m_selectedObject && m_selectedObjects->count() == 0) {
-        arr = CCArray::createWithObject(m_selectedObject);
-    }
-    else {
-        arr = m_selectedObjects;
-    }
+    if (!visible) {
+        CCArray* arr = nullptr;
+        if (m_selectedObject && m_selectedObjects->count() == 0) {
+            arr = CCArray::createWithObject(m_selectedObject);
+        }
+        else {
+            arr = m_selectedObjects;
+        }
 
-    auto control = static_cast<ICGJRotationControl*>(m_rotationControl);
-    control->loadValues(arr);
-    auto fields = control->m_fields.self();
-    fields->m_lastRotation = 0.f;
+        auto control = static_cast<ICGJRotationControl*>(m_rotationControl);
+        control->loadValues(arr);
+        auto fields = control->m_fields.self();
+        fields->m_lastRotation = 0.f;
+    }
 }
 
 void ICEditorUI::activateScaleControl(cocos2d::CCObject* sender) {
@@ -125,9 +128,11 @@ void ICEditorUI::activateScaleControl(cocos2d::CCObject* sender) {
     }
 
     auto control = static_cast<ICGJScaleControl*>(m_scaleControl);
-    auto fields = control->m_fields.self();
-    fields->m_lastScaleX = 0.f;
-    fields->m_lastScaleY = 0.f;
+    if (!control->isVisible()) {
+        auto fields = control->m_fields.self();
+        fields->m_lastScaleX = 0.f;
+        fields->m_lastScaleY = 0.f;
+    }
 
     EditorUI::activateScaleControl(sender);
 }
@@ -518,6 +523,38 @@ bool ICGJScaleControl::init() {
 
         updatePrecision();
     });
+
+    fields->m_inputX->addEventListener(TextInputScrolledEvent(fields->m_inputX), [this, fields] (float count) {
+        if (fields->m_inputX->isFocused()) {
+            count = std::copysign(1, count);
+        }
+        else {
+            handleModifier(KeyboardModifier{});
+        }
+
+        auto scaleRes = numFromString<float>(fields->m_inputX->getString());
+        if (!scaleRes) return;
+        auto scale = ImprovedControls::roundToPrecision(scaleRes.unwrap() + count, getPrecision());
+
+        if (!ImprovedControls::getSetting<bool, "use-refresh-button">()) {
+            if (m_delegate) m_delegate->scaleXChanged(scale, m_scaleLocked);
+            fields->m_sliderX->setPercent(trueValueFromScale(scale), true);
+        }
+
+        fields->m_inputX->setString(tinker::utils::string::floatToString(scale, getPrecision()));
+    });
+
+    fields->m_inputX->addEventListener(KeyboardInputEvent(), [this, fields] (KeyboardInputData& data) {
+        if (fields->m_inputX->isFocused() && data.key == enumKeyCodes::KEY_Enter) {
+            if (ImprovedControls::getSetting<bool, "use-refresh-button">()) {
+                onApplyScale(m_applyScaleXButton);
+            }
+
+            return ListenerResult::Stop;
+        }
+        return ListenerResult::Propagate;
+    });
+
     scaleXContainer->addChild(fields->m_inputX);
 
     fields->m_inputY = TextInput::create(50.f, "Num");
@@ -538,6 +575,38 @@ bool ICGJScaleControl::init() {
 
         updatePrecision();
     });
+
+    fields->m_inputY->addEventListener(TextInputScrolledEvent(fields->m_inputY), [this, fields] (float count) {
+        if (fields->m_inputY->isFocused()) {
+            count = std::copysign(1, count);
+        }
+        else {
+            handleModifier(KeyboardModifier{});
+        }
+
+        auto scaleRes = numFromString<float>(fields->m_inputY->getString());
+        if (!scaleRes) return;
+        auto scale = ImprovedControls::roundToPrecision(scaleRes.unwrap() + count, getPrecision());
+
+        if (!ImprovedControls::getSetting<bool, "use-refresh-button">()) {
+            if (m_delegate) m_delegate->scaleXChanged(scale, m_scaleLocked);
+            fields->m_sliderY->setPercent(trueValueFromScale(scale), true);
+        }
+
+        fields->m_inputY->setString(tinker::utils::string::floatToString(scale, getPrecision()));
+    });
+
+    fields->m_inputY->addEventListener(KeyboardInputEvent(), [this, fields] (KeyboardInputData& data) {
+        if (fields->m_inputY->isFocused() && data.key == enumKeyCodes::KEY_Enter) {
+            if (ImprovedControls::getSetting<bool, "use-refresh-button">()) {
+                onApplyScale(m_applyScaleYButton);
+            }
+
+            return ListenerResult::Stop;
+        }
+        return ListenerResult::Propagate;
+    });
+
     scaleYContainer->addChild(fields->m_inputY);
 
     fields->m_inputXY = TextInput::create(50.f, "Num");
@@ -558,6 +627,38 @@ bool ICGJScaleControl::init() {
 
         updatePrecision();
     });
+
+    fields->m_inputXY->addEventListener(KeyboardInputEvent(), [this, fields] (KeyboardInputData& data) {
+        if (fields->m_inputXY->isFocused() && data.key == enumKeyCodes::KEY_Enter) {
+            if (ImprovedControls::getSetting<bool, "use-refresh-button">()) {
+                onApplyScale(m_applyScaleButton);
+            }
+
+            return ListenerResult::Stop;
+        }
+        return ListenerResult::Propagate;
+    });
+
+    fields->m_inputXY->addEventListener(TextInputScrolledEvent(fields->m_inputXY), [this, fields] (float count) {
+        if (fields->m_inputXY->isFocused()) {
+            count = std::copysign(1, count);
+        }
+        else {
+            handleModifier(KeyboardModifier{});
+        }
+
+        auto scaleRes = numFromString<float>(fields->m_inputXY->getString());
+        if (!scaleRes) return;
+        auto scale = ImprovedControls::roundToPrecision(scaleRes.unwrap() + count, getPrecision());
+
+        if (!ImprovedControls::getSetting<bool, "use-refresh-button">()) {
+            if (m_delegate) m_delegate->scaleXChanged(scale, m_scaleLocked);
+            fields->m_sliderXY->setPercent(trueValueFromScale(scale), true);
+        }
+
+        fields->m_inputXY->setString(tinker::utils::string::floatToString(scale, getPrecision()));
+    });
+
     scaleXYContainer->addChild(fields->m_inputXY);
 
     m_scaleLockButton->setScale(0.8f);
@@ -622,36 +723,12 @@ bool ICGJScaleControl::init() {
     menu->updateLayout();
 
     addEventListener(ModifierEvent(), [this, fields] (KeyboardModifier modifier, KeyboardModifier lastModifier) {
-        auto changed = [&] (KeyboardModifier mod) {
-            return bool(lastModifier & mod) != bool(modifier & mod);
-        };
-        
-        if (changed(KeyboardModifier::Shift)) {
-            fields->m_snapToggle->setEnabled(true);
-            fields->m_snapToggle->toggleWithCallback(!fields->m_snapToggle->isToggled());
-            fields->m_snapToggle->m_onButton->setScale(1.f);
-            fields->m_snapToggle->m_offButton->setScale(1.f);
-            fields->m_valueToggler->setScale(1.f);
+        if (isMouseInInput()) {
+            handleModifier(KeyboardModifier{});
+            return;
         }
 
-        fields->m_snapToggle->setEnabled(!(modifier & KeyboardModifier::Shift));
-        
-        if (changed(KeyboardModifier::Control)) {
-            m_scaleLockButton->setEnabled(true);
-            onToggleLockScale(nullptr);
-            m_scaleLockButton->setScale(0.8f);
-        }
-
-        if (changed(KeyboardModifier::Alt)) {
-            if (fields->m_scaleToggle->isVisible()) {
-                fields->m_scaleToggle->setEnabled(true);
-                fields->m_scaleToggle->toggleWithCallback(!fields->m_scaleToggle->isToggled());
-                fields->m_scaleToggle->m_onButton->setScale(1.f);
-                fields->m_scaleToggle->m_offButton->setScale(1.f);
-            }
-        }
-
-        m_scaleLockButton->setEnabled(!(modifier & KeyboardModifier::Control));
+        handleModifier(modifier);
     });
 
     fields->m_sliderX->updateSnap(4.f);
@@ -691,6 +768,53 @@ bool ICGJScaleControl::init() {
     updateScale(ImprovedControls::getSetting<bool, "follow-ui-scale">(), ImprovedControls::getSetting<bool, "scale-with-zoom">(), ImprovedControls::getSetting<float, "control-scale">());
 
     return true;
+}
+
+void ICGJScaleControl::handleModifier(geode::KeyboardModifier modifier) {
+    auto fields = m_fields.self();
+
+    auto changed = [&] (KeyboardModifier mod) {
+        return bool(fields->m_lastModifier & mod) != bool(modifier & mod);
+    };
+    
+    if (changed(KeyboardModifier::Shift)) {
+        fields->m_snapToggle->setEnabled(true);
+        fields->m_snapToggle->toggleWithCallback(!fields->m_snapToggle->isToggled());
+        fields->m_snapToggle->m_onButton->setScale(1.f);
+        fields->m_snapToggle->m_offButton->setScale(1.f);
+        fields->m_valueToggler->setScale(1.f);
+    }
+    
+    if (changed(KeyboardModifier::Control)) {
+        m_scaleLockButton->setEnabled(true);
+        onToggleLockScale(nullptr);
+        m_scaleLockButton->setScale(0.8f);
+    }
+
+    if (changed(KeyboardModifier::Alt)) {
+        if (fields->m_scaleToggle->isVisible()) {
+            fields->m_scaleToggle->setEnabled(true);
+            fields->m_scaleToggle->toggleWithCallback(!fields->m_scaleToggle->isToggled());
+            fields->m_scaleToggle->m_onButton->setScale(1.f);
+            fields->m_scaleToggle->m_offButton->setScale(1.f);
+        }
+    }
+
+    fields->m_snapToggle->setEnabled(!(modifier & KeyboardModifier::Shift));
+    m_scaleLockButton->setEnabled(!(modifier & KeyboardModifier::Control));
+
+    fields->m_lastModifier = modifier;
+}
+
+bool ICGJScaleControl::isMouseInInput() {
+    auto fields = m_fields.self();
+    for (auto input : fields->m_inputs) {
+        if (!input->isFocused() && alpha::utils::isPointInsideNode(input, getMousePos())) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void ICGJScaleControl::updateScale(bool uiScale, bool scaleWithZoom, float modifier) {
@@ -738,7 +862,7 @@ void ICGJScaleControl::updatePrecision() {
             precisionY = ImprovedControls::getPrecisionFromFloat(scaleY);
         }
         if (fields->m_inputY->isFocused()) {
-            float scaleX = trueScaleFromValue(fields->m_sliderY->getValue());
+            float scaleX = trueScaleFromValue(fields->m_sliderX->getValue());
 
             precisionX = ImprovedControls::getPrecisionFromFloat(scaleX);
         }
@@ -746,14 +870,16 @@ void ICGJScaleControl::updatePrecision() {
         fields->m_precision = std::max(precisionX, precisionY);
 
         if (!fields->m_inputX->isFocused()) {
-            float scaleX = trueScaleFromValue(fields->m_sliderX->getValue());
-
-            fields->m_inputX->setString(tinker::utils::string::floatToString(scaleX, getPrecision()));
+            auto num = numFromString<float>(fields->m_inputX->getString());
+            if (num) {
+                fields->m_inputX->setString(tinker::utils::string::floatToString(num.unwrap(), getPrecision()));
+            }
         }
         if (!fields->m_inputY->isFocused()) {
-            float scaleY = trueScaleFromValue(fields->m_sliderY->getValue());
-
-            fields->m_inputY->setString(tinker::utils::string::floatToString(scaleY, getPrecision()));
+            auto num = numFromString<float>(fields->m_inputY->getString());
+            if (num) {
+                fields->m_inputY->setString(tinker::utils::string::floatToString(num.unwrap(), getPrecision()));
+            }
         }
     }
 }
@@ -985,19 +1111,8 @@ bool ICGJRotationControl::init() {
 
     fields->m_controlContainer->addChild(fields->m_menuMirror);
 
-    fields->m_refreshButton = geode::Button::createWithSpriteFrameName("GJ_updateBtn_001.png", [this, fields] (auto sender) {
-        auto angleRes = numFromString<float>(fields->m_input->getString());
-        if (!angleRes) return;
-        
-        auto angle = angleRes.unwrap();
-        if (m_delegate) {
-            m_delegate->angleChangeBegin();
-            m_delegate->angleChanged(angle, m_rotationLocked);
-            m_delegate->angleChangeEnded();
-        }
-
-        updatePrecision();
-        setControlRotation(angle);
+    fields->m_refreshButton = geode::Button::createWithSpriteFrameName("GJ_updateBtn_001.png", [this] (auto sender) {
+        applyRotation();
     });
     fields->m_refreshButton->setID("refresh-rotation-button"_spr);
     fields->m_refreshButton->setScale(0.4f);
@@ -1047,36 +1162,12 @@ bool ICGJRotationControl::init() {
     menu->updateLayout();
 
     addEventListener(ModifierEvent(), [this, fields] (KeyboardModifier modifier, KeyboardModifier lastModifier) {
-        auto changed = [&] (KeyboardModifier mod) {
-            return bool(lastModifier & mod) != bool(modifier & mod);
-        };
+        if (!fields->m_input->isFocused() && alpha::utils::isPointInsideNode(fields->m_input, getMousePos())) {
+            handleModifier(KeyboardModifier{});
+            return;
+        }
         
-        if (changed(KeyboardModifier::Shift)) {
-            fields->m_snapToggle->setEnabled(true);
-            fields->m_snapToggle->toggleWithCallback(!fields->m_snapToggle->isToggled());
-            fields->m_snapToggle->m_onButton->setScale(1.f);
-            fields->m_snapToggle->m_offButton->setScale(1.f);
-            fields->m_valueToggler->setScale(1.f);
-        }
-
-        fields->m_snapToggle->setEnabled(!(modifier & KeyboardModifier::Shift));
-
-        if (changed(KeyboardModifier::Control)) {
-            m_lockRotationButton->setEnabled(true);
-            onToggleLockRotation(nullptr);
-            m_lockRotationButton->setScale(0.8f);
-        }
-
-        if (changed(KeyboardModifier::Alt)) {
-            if (fields->m_rotationToggle->isVisible()) {
-                fields->m_rotationToggle->setEnabled(true);
-                fields->m_rotationToggle->toggleWithCallback(!fields->m_rotationToggle->isToggled());
-                fields->m_rotationToggle->m_onButton->setScale(1.f);
-                fields->m_rotationToggle->m_offButton->setScale(1.f);
-            }
-        }
-
-        m_lockRotationButton->setEnabled(!(modifier & KeyboardModifier::Control));
+        handleModifier(modifier);
     });
     
     fields->m_input = TextInput::create(50.f, "Num");
@@ -1102,6 +1193,38 @@ bool ICGJRotationControl::init() {
         setControlRotation(angle);
     });
 
+    fields->m_input->addEventListener(KeyboardInputEvent(), [this, fields] (KeyboardInputData& data) {
+        if (fields->m_input->isFocused() && data.key == enumKeyCodes::KEY_Enter) {
+            if (ImprovedControls::getSetting<bool, "use-refresh-button">()) {
+                applyRotation();
+            }
+
+            return ListenerResult::Stop;
+        }
+        return ListenerResult::Propagate;
+    });
+
+    fields->m_input->addEventListener(TextInputScrolledEvent(fields->m_input), [this, fields] (float count) {
+        if (fields->m_input->isFocused()) {
+            count = std::copysign(1, count);
+        }
+        else {
+            handleModifier(KeyboardModifier{});
+        }
+
+        auto angleRes = numFromString<float>(fields->m_input->getString());
+        if (!angleRes) return;
+
+        auto angle = ImprovedControls::roundToPrecision(angleRes.unwrapOrDefault() + count, getPrecision());
+
+        if (!ImprovedControls::getSetting<bool, "use-refresh-button">()) {
+            if (m_delegate) m_delegate->angleChanged(angle, m_rotationLocked);
+            setControlRotation(angle);
+        }
+
+        fields->m_input->setString(tinker::utils::string::floatToString(angle, getPrecision()));
+    });
+
     fields->m_controlContainer->addChild(fields->m_input);
 
     addEventListener(EditorRotationEvent(), [this, fields] (float rotation) {
@@ -1124,6 +1247,60 @@ bool ICGJRotationControl::init() {
     updateScale(ImprovedControls::getSetting<bool, "follow-ui-scale">(), ImprovedControls::getSetting<float, "control-scale">());
 
     return true;
+}
+
+void ICGJRotationControl::applyRotation() {
+    auto fields = m_fields.self();
+
+    auto angleRes = numFromString<float>(fields->m_input->getString());
+    if (!angleRes) return;
+    
+    auto angle = angleRes.unwrap();
+    if (m_delegate) {
+        m_delegate->angleChangeBegin();
+        m_delegate->angleChanged(angle, m_rotationLocked);
+        m_delegate->angleChangeEnded();
+    }
+
+    updatePrecision();
+    setControlRotation(angle);
+}
+
+void ICGJRotationControl::handleModifier(geode::KeyboardModifier modifier) {
+    auto fields = m_fields.self();
+
+    auto changed = [&] (KeyboardModifier mod) {
+        return bool(fields->m_lastModifier & mod) != bool(modifier & mod);
+    };
+
+    if (changed(KeyboardModifier::Shift)) {
+        fields->m_snapToggle->setEnabled(true);
+        fields->m_snapToggle->toggleWithCallback(!fields->m_snapToggle->isToggled());
+        fields->m_snapToggle->m_onButton->setScale(1.f);
+        fields->m_snapToggle->m_offButton->setScale(1.f);
+        fields->m_valueToggler->setScale(1.f);
+    }
+
+    if (changed(KeyboardModifier::Control)) {
+        m_lockRotationButton->setEnabled(true);
+        onToggleLockRotation(nullptr);
+        m_lockRotationButton->setScale(0.8f);
+    }
+
+    if (changed(KeyboardModifier::Alt)) {
+        if (fields->m_rotationToggle->isVisible()) {
+            fields->m_rotationToggle->setEnabled(true);
+            fields->m_rotationToggle->toggleWithCallback(!fields->m_rotationToggle->isToggled());
+            fields->m_rotationToggle->m_onButton->setScale(1.f);
+            fields->m_rotationToggle->m_offButton->setScale(1.f);
+        }
+    }
+
+    fields->m_snapToggle->setEnabled(!(modifier & KeyboardModifier::Shift));
+    fields->m_rotationToggle->setEnabled(!(modifier & KeyboardModifier::Alt));
+    m_lockRotationButton->setEnabled(!(modifier & KeyboardModifier::Control));
+
+    fields->m_lastModifier = modifier;
 }
 
 bool ICGJRotationControl::ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) {
@@ -1162,6 +1339,7 @@ void ICGJRotationControl::ccTouchMoved(CCTouch* touch, CCEvent* event) {
 
 void ICGJRotationControl::finishTouch() {
     auto fields = m_fields.self();
+
     fields->m_input->unfocus();
     GJRotationControl::finishTouch();
 }
@@ -1224,6 +1402,8 @@ void ICGJRotationControl::loadValues(CCArray* objects) {
     if (!objects || objects->count() == 0) return;
     auto fields = m_fields.self();
     fields->m_objects = objects;
+
+    log::info("loadValues");
 
     GameObject* parent = nullptr;
     for (auto obj : objects->asExt<GameObject>()) {

@@ -99,7 +99,6 @@ bool PlacePreviewNode::init() {
     setID("place-preview-node"_spr);
     setZOrder(500);
     setContentSize(CCDirector::get()->getWinSize());
-    scheduleUpdate();
 
     return true;
 }
@@ -329,11 +328,13 @@ void PlacePreviewNode::setObject(int id) {
 void PlacePreviewNode::onEnter() {
     CCNode::onEnter();
     CCTouchDispatcher::get()->addTargetedDelegate(this, -531, false);
+    scheduleUpdate();
 }
 
 void PlacePreviewNode::onExit() {
     CCNode::onExit();
     CCTouchDispatcher::get()->removeDelegate(this);
+    unscheduleUpdate();
 }
 
 }

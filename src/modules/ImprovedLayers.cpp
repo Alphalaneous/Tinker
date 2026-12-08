@@ -1,6 +1,5 @@
 #include "modules/ImprovedLayers.hpp"
 #include "Events.hpp"
-#include "Geode/loader/Log.hpp"
 #include "InputsHandler.hpp"
 #include "ccTypes.h"
 #include "modules/UIScaling.hpp"
@@ -245,17 +244,27 @@ void LayerInput::setText(ZStringView text, bool runCallback) {
 
 void LayerInput::updateDisplay() {
     auto editor = EditorUI::get();
+    
+    auto regularColor = ccColor4B{255, 255, 255, 255};
+    if (editor->m_editorLayer->m_currentLayer < -1) {
+        m_input->setString(numToString(editor->m_editorLayer->m_currentLayer), false);
+        regularColor = {255, 75, 75, 255};
+    }
 
-    auto isBase = editor->m_editorLayer->m_currentLayer == -1;
-    auto isBaseOr0 = isBase || editor->m_editorLayer->m_currentLayer == 0;
+    auto layer = std::clamp(editor->m_editorLayer->m_currentLayer, static_cast<short>(-1), static_cast<short>(EditorLayerSource().getMax()));
 
-    auto isMax = editor->m_editorLayer->m_currentLayer == EditorLayerSource().getMax();
+    auto isBaseWNegative = editor->m_editorLayer->m_currentLayer == -1;
+
+    auto isBase = layer == -1;
+    auto isBaseOr0 = isBase || layer == 0;
+
+    auto isMax = layer == EditorLayerSource().getMax();
 
     auto layerLocking = GameManager::get()->getGameVariable(GameVar::LayerLocking);
 
     m_lockBtn->setVisible(layerLocking);
 
-    auto isLocked = !isBase && editor->m_editorLayer->isLayerLocked(editor->m_editorLayer->m_currentLayer);
+    auto isLocked = !isBase && editor->m_editorLayer->isLayerLocked(layer);
 
     CCSprite* spr = nullptr;
     CCPoint offset{};
@@ -283,7 +292,7 @@ void LayerInput::updateDisplay() {
     m_lockBtn->setContentSize({17.f, 18.5f});
 
     float xOffset = 0.f;
-    float yOffset = 0.65f;
+    float yOffset = 0.55f;
 
     m_lockSprContainer->setPosition(m_lockBtn->getContentSize() / 2.f - CCPoint{0.f, yOffset});
     m_lockSprContainer->setContentSize(m_lockBtn->getContentSize());
@@ -291,16 +300,28 @@ void LayerInput::updateDisplay() {
     spr->setAnchorPoint({0.5f, 0.5f});
     spr->setPosition(m_lockSprContainer->getContentSize() / 2.f + offset);
 
-    m_input->setTextColor(isLocked ? ccColor4B{255, 200, 90, 255} : ccColor4B{255, 255, 255, 255});
+    m_input->setTextColor(isLocked ? ccColor4B{255, 200, 90, 255} : regularColor);
 
     if (layerLocking) {
         xOffset = 1.5f;
-        setContentSize(m_input->getScaledContentSize() + CCSize{m_lockBtn->getContentWidth() + xOffset * 2.f, 2.f});
-        m_input->setAnchorPoint({0.f, 0.5f});
-        m_input->setPosition({xOffset, getContentHeight() / 2.f});
+        setContentSize({42.f, 22.f});
+
+        m_lockBtn->setVisible(!isBaseWNegative);
+        m_lockBorder->setVisible(!isBaseWNegative);
+        if (isBaseWNegative) {
+            m_input->setContentWidth(getContentWidth() / m_input->getScale());
+            m_input->setAnchorPoint({0.5f, 0.5f});
+            m_input->setPosition({getContentWidth() / 2.f, getContentHeight() / 2.f});
+        }
+        else {
+            m_input->setContentWidth(30.f);
+            m_input->setAnchorPoint({0.f, 0.5f});
+            m_input->setPosition({xOffset, getContentHeight() / 2.f});
+        }
     }
     else {
-        setContentSize(m_input->getScaledContentSize() + CCSize{5.f, 2.f});
+        setContentSize({28.f, 22.f});
+        m_input->setContentWidth(30.f);
         m_input->setAnchorPoint({0.5f, 0.5f});
         m_input->setPosition({getContentWidth() / 2.f, getContentHeight() / 2.f});
     }
@@ -343,11 +364,30 @@ bool LayerInput::init() {
         editor->m_editorLayer->m_currentLayer = std::min(numFromString<int>(text).unwrapOr(-1), EditorLayerSource().getMax());
         ImprovedLayers::get()->m_labelListener->setString(text.c_str());
     });
+    m_input->setCommonFilter(CommonFilter::Int);
+    m_input->addUnfocusCallback("unfocus"_spr, [this, editor] {
+        if (editor->m_editorLayer->m_currentLayer == -1) {
+            m_input->setString("All", false);
+        }
+    });
     m_input->setZOrder(1);
     m_input->setScale(0.74f);
     m_input->getBGSprite()->setVisible(false);
     m_input->setID("layer-text-input"_spr);
-    //m_input->getInputNode()->setMaxLabelWidth(26.f);
+    m_input->addEventListener(TextInputScrolledEvent(m_input), [this, editor] (float count) {
+        int countInt = std::copysign(std::ceil(std::abs(count)), count);
+
+        if (editor->m_editorLayer->m_currentLayer == -1 && countInt > 1) {
+            editor->m_editorLayer->m_currentLayer = 0;
+        }
+
+        auto layer = std::clamp(static_cast<short>(editor->m_editorLayer->m_currentLayer + countInt), std::min(editor->m_editorLayer->m_currentLayer, static_cast<short>(-1)), static_cast<short>(EditorLayerSource().getMax()));
+        if (layer == -1) {
+            m_input->setString("All", true);
+            return;
+        }
+        m_input->setString(numToString(layer), true);
+    });
 
     addChild(m_input);
 

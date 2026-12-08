@@ -43,6 +43,7 @@ class $modify(InputEditorUI, EditorUI) {
         std::set<cocos2d::CCNode*> m_activeAlerts{};
         std::set<geode::TextInput*> m_textInputs{};
         std::set<CCTextInputNode*> m_allTextInputs{};
+        std::set<geode::TextInput*> m_allGeodeTextInputs{};
 
         cocos2d::CCPoint m_startSwipe{};
         cocos2d::CCPoint m_scroll{};
@@ -83,6 +84,9 @@ class $modify(InputEditorUI, EditorUI) {
 
     void addActiveInput(CCTextInputNode* input);
     void removeActiveInput(CCTextInputNode* input);
+
+    void addActiveInput(geode::TextInput* input);
+    void removeActiveInput(geode::TextInput* input);
 
     bool hasActiveAlerts();
 

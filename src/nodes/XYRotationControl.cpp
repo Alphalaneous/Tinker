@@ -60,6 +60,35 @@ bool InputContainer::init(geode::ZStringView text, geode::Function<void(const st
         m_callback(str);
     });
 
+    m_input->addEventListener(KeyboardInputEvent(), [this] (KeyboardInputData& data) {
+        if (m_input->isFocused() && data.key == enumKeyCodes::KEY_Enter) {
+            if (m_useRefresh) {
+                m_callback(m_input->getString());
+            }
+
+            return ListenerResult::Stop;
+        }
+        return ListenerResult::Propagate;
+    });
+
+    m_input->addEventListener(TextInputScrolledEvent(m_input), [this] (float count) {
+        if (m_input->isFocused()) {
+            count = std::copysign(1, count);
+        }
+        else {
+            RotationControl::get()->resetModifiers();
+        }
+
+        auto numRes = numFromString<float>(m_input->getString());
+        if (!numRes) return;
+
+        float value = numRes.unwrap() + count;
+        setValue(value, RotationControl::get()->getPrecision());
+
+        if (m_useRefresh) return;
+        m_callback(m_input->getString());
+    });
+
     m_valueContainer->addChild(m_input);
 
     m_refreshButton = geode::Button::createWithSpriteFrameName("GJ_updateBtn_001.png", [this] (auto sender) {
@@ -244,19 +273,12 @@ bool XYRotationControl::init() {
     m_mainTogglesMenu->updateLayout();
 
     addEventListener(ModifierEvent(), [this] (KeyboardModifier modifier, KeyboardModifier lastModifier) {
-        auto changed = [&] (KeyboardModifier mod) {
-            return bool(lastModifier & mod) != bool(modifier & mod);
-        };
-        
-        if (changed(KeyboardModifier::Shift)) {
-            m_snapToggle->setEnabled(true);
-            m_snapToggle->toggleWithCallback(!m_snapToggle->isToggled());
-            m_snapToggle->m_onButton->setScale(1.f);
-            m_snapToggle->m_offButton->setScale(1.f);
-            m_valueToggler->setScale(1.f);
+        if (isMouseInInput()) {
+            handleModifier(KeyboardModifier{});
+            return;
         }
-
-        m_snapToggle->setEnabled(!(modifier & KeyboardModifier::Shift));
+        
+        handleModifier(modifier);
     });
 
     addChild(m_mainTogglesMenu);
@@ -317,6 +339,36 @@ bool XYRotationControl::init() {
 
     updateUI(RotationControl::getSetting<bool, "use-refresh-button">());
     return true;
+}
+
+void XYRotationControl::handleModifier(geode::KeyboardModifier modifier) {
+    auto changed = [&] (KeyboardModifier mod) {
+        return bool(m_lastModifier & mod) != bool(modifier & mod);
+    };
+    
+    if (changed(KeyboardModifier::Shift)) {
+        m_snapToggle->setEnabled(true);
+        m_snapToggle->toggleWithCallback(!m_snapToggle->isToggled());
+        m_snapToggle->m_onButton->setScale(1.f);
+        m_snapToggle->m_offButton->setScale(1.f);
+        m_valueToggler->setScale(1.f);
+    }
+
+    m_snapToggle->setEnabled(!(modifier & KeyboardModifier::Shift));
+
+    m_lastModifier = modifier;
+}
+
+bool XYRotationControl::isMouseInInput() {
+    if (!m_inputX->getTextInput()->isFocused() && alpha::utils::isPointInsideNode(m_inputX->getTextInput(), getMousePos())) {
+        return true;
+    }
+
+    if (!m_inputY->getTextInput()->isFocused() && alpha::utils::isPointInsideNode(m_inputY->getTextInput(), getMousePos())) {
+        return true;
+    }
+
+    return false;
 }
 
 int XYRotationControl::getPrecision() {

@@ -1,6 +1,7 @@
 #pragma once
 
 
+#include <Geode/binding/CCTextInputNode.hpp>
 #include <Geode/binding/EditorPauseLayer.hpp>
 #include <Geode/binding/EditorUI.hpp>
 #include <Geode/binding/GameObject.hpp>
@@ -104,5 +105,13 @@ struct LostFocusEvent final : geode::Event<LostFocusEvent, bool()> {
 };
 
 struct SaveValueChangedEvent final : geode::Event<SaveValueChangedEvent, bool(const matjson::Value& value)> {
+    using Event::Event;
+};
+
+struct InputNodeScrolledEvent final : geode::Event<InputNodeScrolledEvent, bool(float count), CCTextInputNode*> {
+    using Event::Event;
+};
+
+struct TextInputScrolledEvent final : geode::Event<TextInputScrolledEvent, bool(float count), geode::TextInput*> {
     using Event::Event;
 };

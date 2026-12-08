@@ -8,7 +8,7 @@
 	},
 	"id": "alphalaneous.tinker",
 	"name": "Tinker",
-	"version": "v1.2.0-beta.14",
+	"version": "v1.2.0-beta.15",
 	"developer": "Alphalaneous",
 	"description": "Editor Revamped",
 	"dependencies": {
@@ -160,7 +160,7 @@
 		},
 		"scrolling-title": {
 			"type": "title",
-			"name": "Scrolling"
+			"name": "Scrolling and Input"
 		},
 		"scrolling-description": {
 			"type": "info",
@@ -187,7 +187,7 @@
 		"zoom-minimum": {
 			"type": "float",
 			"default": 0.1,
-			"name": "Minimum Scroll Zoom",
+			"name": "Minimum Zoom",
 			"description": "How far you can zoom out when scrolling.",
 			"min": 0.005,
 			"max": 2
@@ -195,7 +195,7 @@
 		"zoom-maximum": {
 			"type": "float",
 			"default": 1000,
-			"name": "Maximum Scroll Zoom",
+			"name": "Maximum Zoom",
 			"description": "How far you can zoom in when scrolling.",
 			"min": 2,
 			"max": 10000

@@ -71,9 +71,14 @@ class $modify(ICGJScaleControl, GJScaleControl) {
         float m_lastScaleY = 0.f;
 
         int m_precision = 2;
+
+        geode::KeyboardModifier m_lastModifier{};
     };
 
     bool init();
+    void handleModifier(geode::KeyboardModifier modifier);
+
+    bool isMouseInInput();
 
     void updateScale(bool uiScale, bool scaleWithZoom, float modifier);
     void updateUI(bool showRefresh);
@@ -116,9 +121,14 @@ class $modify(ICGJRotationControl, GJRotationControl) {
 
         float m_lastRotation = 0.f;
         int m_precision = 2;
+
+        geode::KeyboardModifier m_lastModifier{};
     };
 
     bool init();
+    void handleModifier(geode::KeyboardModifier modifier);
+
+    void applyRotation();
 
     void draw();
     bool ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event);

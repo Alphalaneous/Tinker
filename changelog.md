@@ -1,3 +1,19 @@
+# 1.2.0-beta.15
+- <c-dddddd>Make scheduling safer</c>
+- <c-dddddd>Fix No Touch Speed Fix inaccurately showing when triggers activate</c>
+- <c-dddddd>Fix crash when pressing "Go To Layer" with an object that has a negative editor layer set</c>
+- <c-dddddd>Show negative editor layers</c>
+- <c-dddddd>"All" Layer no longer shows the lock layer button</c>
+- <c-dddddd>Fix layer input allowing any text instead of just integers</c>
+- <c-dddddd>Layer input can now be scrolled</c>
+- <c-dddddd>Scale, Rotate, and Rotate XY inputs can now be scrolled</c>
+- <c-dddddd>Refreshing one input in the Scale XY controls no longer resets the other</c>
+- <c-dddddd>Pressing Enter on scale and rotate control inputs no longer causes the level to begin playtesting</c>
+- <c-dddddd>Pressing Enter on scale and rotate control inputs now once again refresh them if the refresh button is enabled</c>
+- <c-dddddd>Clicking anywhere in the editor while the rotate controls are open and a new value is input but not refreshed yet will no longer reset the input and will now keep that value</c>
+- <c-dddddd>Zoom min and max now applies to pinch to zoom as well</c>
+- <c-dddddd>Added iOS support</c>
+
 # 1.2.0-beta.14
 - <c-dddddd>Fix position of the Start Position Viewer mod's button</c>
 - <c-dddddd>Fix closing the style picker causing the background to stop properly repeating if you don't select one yourself</c>

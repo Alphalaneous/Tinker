@@ -27,14 +27,22 @@ ScheduleNode* ScheduleNode::create(geode::Function<void(float dt)> callback) {
 
 bool ScheduleNode::init(geode::Function<void(float dt)> callback) {
     m_callback = std::move(callback);
-    scheduleUpdate();
-
     return true;
 }
 
 void ScheduleNode::update(float dt) {
     if (!m_callback) return;
     m_callback(dt);
+}
+
+void ScheduleNode::onEnter() {
+    CCNode::onEnter();
+    scheduleUpdate();
+}
+
+void ScheduleNode::onExit() {
+    CCNode::onExit();
+    unscheduleUpdate();
 }
 
 }

@@ -62,7 +62,6 @@ bool NavigationControl::init(EditorUI* editorUI) {
 
     m_circle->addChild(m_rotateGrabber);
 
-    scheduleUpdate();
     updateControl(CanvasRotate::isEnabled());
 
     if (JoystickNavigation::s_resetPosition) {
@@ -147,11 +146,13 @@ void NavigationControl::motionUpdate(float dt) {
 void NavigationControl::onEnter() {
     CCNodeRGBA::onEnter();
     CCTouchDispatcher::get()->addTargetedDelegate(this, -600, true);
+    scheduleUpdate();
 }
 
 void NavigationControl::onExit() {
     CCNodeRGBA::onExit();
     CCTouchDispatcher::get()->removeDelegate(this);
+    unscheduleUpdate();
 }
 
 void NavigationControl::waitForMove(float dt) {

@@ -26,6 +26,8 @@ public:
 protected:
     bool init(int background, int ground, int groundLine, int middleground);
     void update(float dt);
+    void onEnter();
+    void onExit();
 
     cocos2d::CCSprite* m_backgroundSprite = nullptr;
     GJGroundLayer* m_groundLayer = nullptr;

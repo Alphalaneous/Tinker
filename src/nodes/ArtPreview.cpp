@@ -22,7 +22,6 @@ bool PreviewGameLayer::init(int background, int ground, int groundLine, int midd
     updateGround(ground, groundLine);
     updateMiddleground(middleground);
 
-    scheduleUpdate();
     return true;
 }
 
@@ -54,6 +53,16 @@ void PreviewGameLayer::update(float dt) {
 
         m_middleGround->updateGroundPos({m_mgOffset, 0});
     }
+}
+
+void PreviewGameLayer::onEnter() {
+    CCNode::onEnter();
+    scheduleUpdate();
+}
+
+void PreviewGameLayer::onExit() {
+    CCNode::onExit();
+    unscheduleUpdate();
 }
 
 void PreviewGameLayer::updateBG(int background) {

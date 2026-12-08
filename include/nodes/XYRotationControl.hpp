@@ -46,14 +46,17 @@ public:
     bool isDragging();
     void stopDragging();
     void updateValues();
+    void handleModifier(geode::KeyboardModifier modifier);
+    int getPrecision();
 
     void setPosition(const cocos2d::CCPoint& position);
     void updateScale(bool uiScale, float modifier);
     void updateUI(bool showRefresh);
 
 protected:
-
     bool init();
+    bool isMouseInInput();
+
     void draw();
     void registerWithTouchDispatcher();
 
@@ -64,7 +67,6 @@ protected:
 
     void constrainGrabber();
     void updatePrecision();
-    int getPrecision();
 
     bool ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event);
     void ccTouchMoved(cocos2d::CCTouch* touch, cocos2d::CCEvent* event);
@@ -72,7 +74,6 @@ protected:
     void ccTouchCancelled(cocos2d::CCTouch* touch, cocos2d::CCEvent* event);
 
     void updateGrabber();
-
 
     void transformObjects();
 
@@ -117,6 +118,8 @@ protected:
     int m_precision = 2;
 
     cocos2d::CCPoint m_touchOffset{};
+
+    geode::KeyboardModifier m_lastModifier{};
 };
 
 }

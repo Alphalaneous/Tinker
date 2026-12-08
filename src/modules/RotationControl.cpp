@@ -69,6 +69,21 @@ void RotationControl::onEditor() {
     });
 }
 
+int RotationControl::getPrecision() {
+    auto editorUI = static_cast<RCEditorUI*>(getEditor());
+    return editorUI->m_fields->m_rotationXYControls->getPrecision();
+}
+
+void RotationControl::resetModifiers() {
+    auto editorUI = static_cast<RCEditorUI*>(getEditor());
+    editorUI->resetModifiers();
+}
+
+void RCEditorUI::resetModifiers() {
+    auto fields = m_fields.self();
+    fields->m_rotationXYControls->handleModifier(geode::KeyboardModifier{});
+}
+
 void RCEditorUI::activateRotationXYControl() {
     auto fields = m_fields.self();
 

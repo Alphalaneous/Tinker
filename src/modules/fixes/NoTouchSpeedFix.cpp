@@ -25,5 +25,12 @@ float NTSFLevelTools::timeForPos(cocos2d::CCPoint position, cocos2d::CCArray* ob
         }
     }
 
-    return LevelTools::timeForPos(position, objects, speed, order, channel, songTriggers, platformer, ignoreWarp, ignoreRotate, id);
+    return LevelTools::timeForPos(position, copy, speed, order, channel, songTriggers, platformer, ignoreWarp, ignoreRotate, id);
+}
+
+void NTSFSetupObjectOptionsPopup::onDisableObject(CCObject* sender) {
+    SetupObjectOptionsPopup::onDisableObject(sender);
+
+    auto editor = LevelEditorLayer::get();
+    editor->m_drawGridLayer->m_updateSpeedObjects = true;
 }

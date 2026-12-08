@@ -100,7 +100,6 @@ bool DurationThumb::init(CCNode* parent, EffectGameObject* object, ThumbType thu
 
     resetText();
     addChild(m_durationLabel);
-    scheduleUpdate();
 
     stopAction(m_fadeInAction);
     stopAction(m_fadeOutAction);
@@ -686,11 +685,13 @@ void DurationThumb::registerWithTouchDispatcher() {
 void DurationThumb::onEnter() {
     CCNode::onEnter();
     registerWithTouchDispatcher();
+    scheduleUpdate();
 }
 
 void DurationThumb::onExit() {
     CCNode::onExit();
     CCTouchDispatcher::get()->removeDelegate(this);
+    unscheduleUpdate();
 }
 
 }

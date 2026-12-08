@@ -42,6 +42,8 @@ public:
 protected:
     bool init(geode::Function<void(float dt)> callback);
     void update(float dt) override;
+    void onEnter() override;
+    void onExit() override;
 
     geode::Function<void(float dt)> m_callback = nullptr;
 };
