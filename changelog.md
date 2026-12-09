@@ -1,3 +1,8 @@
+# 1.2.0-beta.16
+- <c-dddddd>Fix Advanced Grid Controls missing texture</c>
+- <c-dddddd>Fix changing the color channel input also changing the text when editing multiple text objects</c>
+- <c-dddddd>Fix a crash when opening the editor and having certain custom objects on iOS</c>
+
 # 1.2.0-beta.15
 - <c-dddddd>Make scheduling safer</c>
 - <c-dddddd>Fix No Touch Speed Fix inaccurately showing when triggers activate</c>

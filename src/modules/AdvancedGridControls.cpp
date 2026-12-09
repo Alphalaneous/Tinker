@@ -201,7 +201,7 @@ bool AdvancedGridSettingsLayer::init() {
 
     m_contentContainer->addChild(m_titleLabel);
 
-    m_background = geode::NineSlice::create("square02_001-uhd.png");
+    m_background = geode::NineSlice::create("square02_001.png");
     m_background->setAnchorPoint({0.5f, 1.f});
     m_background->setPosition({size.width / 2.f, size.height - 35.f});
     m_background->setOpacity(50);

@@ -73,16 +73,19 @@ void MTECustomizeObjectLayer::onClear(CCObject* sender) {
 }
 
 void MTECustomizeObjectLayer::textChanged(CCTextInputNode* node) {
-    auto fields = m_fields.self();
-    if (!fields->m_textObjects) return CustomizeObjectLayer::textChanged(node);
+    if (node->getTag() == 1) {
+        auto fields = m_fields.self();
+        if (!fields->m_textObjects) return CustomizeObjectLayer::textChanged(node);
 
-    if (!fields->m_allowChange) return;
+        if (!fields->m_allowChange) return;
 
-    fields->m_text = node->getString();
-    
-    for (auto object : CCArrayExt<TextGameObject*>(m_targetObjects)) {
-        object->updateTextObject(fields->m_text, false);
+        fields->m_text = node->getString();
+        
+        for (auto object : CCArrayExt<TextGameObject*>(m_targetObjects)) {
+            object->updateTextObject(fields->m_text, false);
+        }
     }
+    return CustomizeObjectLayer::textChanged(node);
 }
 
 void MTECustomizeObjectLayer::onClose(CCObject* sender) {
