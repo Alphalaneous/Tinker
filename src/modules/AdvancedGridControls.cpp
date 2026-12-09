@@ -808,6 +808,9 @@ GameObject* AGCEditorUI::onCreateObject(int id) {
 cocos2d::CCPoint AGCEditorUI::getLimitedPosition(cocos2d::CCPoint position) {
     // `this` is invalid?
     auto editor = static_cast<AGCEditorUI*>(EditorUI::get());
+    if (!editor) {
+        return EditorUI::getLimitedPosition(position);
+    }
 
     auto fields = editor->m_fields.self();
     if (fields->m_regularLimited) {
