@@ -1,3 +1,6 @@
+# 1.2.0-beta.18
+- <c-dddddd>BetterEdit edit tab alert visibility hotfix</c>
+
 # 1.2.0-beta.17
 - <c-dddddd>Add BetterEdit Edit Tab</c>
 - <c-dddddd>Fix Repeating Editor Buttons not working with non move buttons in the edit tab</c>

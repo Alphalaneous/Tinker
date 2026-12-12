@@ -140,6 +140,8 @@ bool MainEditorUI::init(LevelEditorLayer* editorLayer) {
         editTabAlert->setPosition({getContentWidth() / 2.f, tinker::utils::ui::getToolbarHeight() + 5.f});
     });
 
+    m_uiItems->addObject(editTabAlert);
+
     /*auto mirror = alpha::ui::MirrorNode::create(this);
     mirror->showOriginal(false);
     mirror->setPosition(m_editorLayer->getContentSize() / 2.f);
