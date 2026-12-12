@@ -31,7 +31,7 @@ Tools to interface with this mod as a mod developer.
 #include <alphalaneous.tinker/include/UIScaling.hpp>
 
 // scale will be 1 if the setting is turned off while in the editor
-tinker::ui_scaling::UIScaleUpdated().listen([] (float scale, bool scaleToolbars, bool topAlign) {
+tinker::ui_scaling::UIScaleUpdated().listen([] (float scale, bool scaleToolbars) {
     // editor UI scaled
 });
 
