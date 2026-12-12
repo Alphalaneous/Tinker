@@ -2,6 +2,7 @@
 - <c-dddddd>Add BetterEdit Edit Tab</c>
 - <c-dddddd>Fix Repeating Editor Buttons not working with non move buttons in the edit tab</c>
 - <c-dddddd>Fix UI Scale of Start Pos Switcher tab being incorrect when toggling it on</c>
+- <c-dddddd>Editor Touch Fix now handles multiple touches at once and cancels them all at playtest</c>
 
 # 1.2.0-beta.16
 - <c-dddddd>Fix Advanced Grid Controls missing texture</c>

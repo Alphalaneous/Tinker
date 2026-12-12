@@ -11,7 +11,7 @@ class $modify(ETFEditorUI, EditorUI) {
     $registerHooks(EditorTouchFix)
 
     struct Fields {
-        geode::Ref<cocos2d::CCTouch> m_lastTouch = nullptr;
+        std::set<geode::Ref<cocos2d::CCTouch>> m_touches{};
     };
 
     bool ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event);

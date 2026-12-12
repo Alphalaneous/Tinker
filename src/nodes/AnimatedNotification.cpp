@@ -7,9 +7,9 @@ using namespace geode::prelude;
 
 namespace tinker::ui {
 
-AnimatedNotification* AnimatedNotification::create(ZStringView text, float length) {
+AnimatedNotification* AnimatedNotification::create(std::string text, float length) {
     auto ret = new AnimatedNotification();
-    if (ret->init(text, length)) {
+    if (ret->init(std::move(text), length)) {
         ret->autorelease();
         return ret;
     }
@@ -17,7 +17,7 @@ AnimatedNotification* AnimatedNotification::create(ZStringView text, float lengt
     return nullptr;
 }
 
-bool AnimatedNotification::init(ZStringView text, float length) {
+bool AnimatedNotification::init(std::string text, float length) {
     if (!CCNodeRGBA::init()) return false;
 
     setZOrder(9999);
@@ -32,7 +32,7 @@ bool AnimatedNotification::init(ZStringView text, float length) {
 
     float padding = 6.f;
 
-    m_label = geode::Label::create(text, "bigFont.fnt");
+    m_label = geode::Label::create(std::move(text), "bigFont.fnt");
     m_label->setAnchorPoint({0.5f, 0.5f});
     m_label->setScale(0.3f);
     m_label->setID("notification-label"_spr);

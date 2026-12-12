@@ -168,7 +168,8 @@ bool RedesignedEditTab::onToggled(bool state) {
         reloadButtons();
     }
     else {
-        removeEventListener("resize-edit-tab");
+        alpha::editor_tabs::forceEditButtonWidth(std::nullopt);
+
         removeEventListener("resize-new-edit-tab");
         removeEventListener("reload-edit-tab");
         removeEventListener("setup-move-menu-tab");
@@ -200,6 +201,8 @@ void RedesignedEditTab::onEditor() {
     auto editMode = alpha::editor_tabs::getMode(alpha::editor_tabs::Edit);
     if (!editMode) return;
 
+    alpha::editor_tabs::forceEditButtonWidth(32.f);
+
     auto redesignedTab = alpha::editor_tabs::EditorTab::create();
     m_newEditTab = editMode->createTab("redesigned-edit"_spr, redesignedTab, CCSprite::createWithSpriteFrameName("GJ_hammerIcon_001.png"), -999);
 
@@ -226,13 +229,8 @@ void RedesignedEditTab::onEditor() {
     redesignedTab->addChild(dpadContainer);
 
     auto editTab = editMode->getTab("edit");
-    editTab->getNode()->setContentSize({90.f, 90.f});
     m_editTabHidden = editTab->isHidden();
     editTab->setHidden(true);
-
-    addEventListener("resize-edit-tab", alpha::editor_tabs::Tab::UpdateTabSizeEvent(editTab), [] (alpha::editor_tabs::EditorTab* node, const cocos2d::CCSize& size) {
-        node->setContentSize({90.f, 90.f});
-    });
 
     m_buttons = tinker::ui::PageLayer::create();
     m_buttons->setAnchorPoint({0.5f, 0.f});
@@ -275,8 +273,6 @@ void RedesignedEditTab::reloadButtons() {
 
     auto editTab = editMode->getTab("edit");
     if (!editTab) return;
-
-    editTab->getNode()->setContentSize({90.f, 90.f});
 
     m_buttons->removeAllChildren();
     for (auto node : editTab->getNode()->getItems()->asExt<CCNode>()) {
@@ -326,7 +322,6 @@ void RedesignedEditTab::reloadButtons() {
     }
 
     editTab->getNode()->runAction(CallFuncExt::create([node = editTab->getNode()] {
-        node->setContentSize({90.f, 90.f});
         for (auto node : node->getItems()->asExt<CCNode>()) {
             node->setScale(0.575f);
 
