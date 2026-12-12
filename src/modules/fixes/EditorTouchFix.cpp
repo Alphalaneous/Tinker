@@ -23,6 +23,10 @@ void ETFEditorUI::onPlaytest(cocos2d::CCObject* sender) {
         ccTouchCancelled(touch, nullptr);
     }
 
+    m_swipeActive = false;
+    m_swipeSelected = false;
+    m_touchID = -1;
+
     fields->m_touches.clear();
 
     EditorUI::onPlaytest(sender);
