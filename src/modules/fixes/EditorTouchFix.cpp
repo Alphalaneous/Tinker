@@ -23,18 +23,12 @@ void ETFEditorUI::onPlaytest(cocos2d::CCObject* sender) {
         ccTouchCancelled(touch, nullptr);
     }
 
+    m_touchID = -1;
+    m_unk2fc = -1;
+    m_unk31c = false;
+    m_snapObjectExists = false;
     m_swipeActive = false;
     m_swipeSelected = false;
-    m_swipeModeTriggered = false;
-    m_continueSwipe = false;
-    m_touchID = -1;
-    m_swipePosition = CCPoint{};
-    m_swipeStart = CCPoint{};
-    m_swipeEnd = CCPoint{};
-    m_unkPoint300 = CCPoint{};
-    m_unk31c = false;
-    m_isDraggingCamera = false;
-    m_unk2fc = -1;
 
     fields->m_touches.clear();
 
