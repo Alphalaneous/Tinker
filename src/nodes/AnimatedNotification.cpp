@@ -7,9 +7,9 @@ using namespace geode::prelude;
 
 namespace tinker::ui {
 
-AnimatedNotification* AnimatedNotification::create(ZStringView text) {
+AnimatedNotification* AnimatedNotification::create(ZStringView text, float length) {
     auto ret = new AnimatedNotification();
-    if (ret->init(text)) {
+    if (ret->init(text, length)) {
         ret->autorelease();
         return ret;
     }
@@ -17,11 +17,13 @@ AnimatedNotification* AnimatedNotification::create(ZStringView text) {
     return nullptr;
 }
 
-bool AnimatedNotification::init(ZStringView text) {
+bool AnimatedNotification::init(ZStringView text, float length) {
     if (!CCNodeRGBA::init()) return false;
 
     setZOrder(9999);
     setAnchorPoint({0.5f, 1.f});
+
+    m_length = length;
 
     m_container = geode::NineSlice::create("simple-popup-square.png"_spr);
     m_container->setContentSize(getContentSize());
@@ -33,8 +35,9 @@ bool AnimatedNotification::init(ZStringView text) {
     m_label = geode::Label::create(text, "bigFont.fnt");
     m_label->setAnchorPoint({0.5f, 0.5f});
     m_label->setScale(0.3f);
-    m_label->setID("time-label"_spr);
+    m_label->setID("notification-label"_spr);
     m_label->setOpacity(0);
+    m_label->setAlignment(geode::Label::Alignment::Center);
 
     m_container->addChild(m_label);
 
@@ -80,7 +83,7 @@ void AnimatedNotification::show() {
 
     m_container->runAction(CCSequence::create(
         contentWidthAction, 
-        CCDelayTime::create(1.f),
+        CCDelayTime::create(m_length),
         CallFuncExt::create([this] {
             m_render->runAction(CCSequence::create(
                 CCFadeTo::create(0.2f, 0),

@@ -551,7 +551,6 @@ bool CreateStartPosPopup::init() {
 
 };
 
-// todo fix removing tabs not updating the mode to have no tab buttons when there is only 1 tab left in Editor Tab API
 bool StartPosSwitcher::onToggled(bool state) {
     if (state) {
         onEditor();
@@ -631,6 +630,7 @@ void StartPosSwitcher::onEditor() {
 
     float y = 20.f * UIScaling::getScale();
 
+    m_tab->getNode()->setScale(UIScaling::getToolbarScale());
     m_liveStartPosContainer->setScale(UIScaling::getScale());
     m_liveStartPosContainer->setPositionY(y);
 

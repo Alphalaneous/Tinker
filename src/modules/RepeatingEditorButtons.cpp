@@ -1,7 +1,6 @@
 #include "modules/RepeatingEditorButtons.hpp"
-#include "alphalaneous.editortab_api/api/Editor.hpp"
-#include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 #include <alphalaneous.alphas_geode_utils/ObjectModify.hpp>
+#include <alphalaneous.editortab_api/API.hpp>
 
 using namespace geode::prelude;
 
@@ -24,6 +23,21 @@ void RepeatingEditorButtons::setRepeatable(CCMenuItemSpriteExtra* item, bool rep
     static_cast<REBCCMenuItemSpriteExtra*>(item)->setRepeatable(repeatable);
 }
 
+void RepeatingEditorButtons::setRepeatable(geode::Button* button, bool repeatable) {
+    if (!button) return;
+    static_cast<REBButton*>(button)->setRepeatable(repeatable);
+}
+
+bool RepeatingEditorButtons::isRepeatable(CCMenuItemSpriteExtra* item) {
+    if (!item) return false;
+    return static_cast<REBCCMenuItemSpriteExtra*>(item)->isRepeatable();
+}
+
+bool RepeatingEditorButtons::isRepeatable(geode::Button* button) {
+    if (!button) return false;
+    return static_cast<REBButton*>(button)->isRepeatable();
+}
+
 void RepeatingEditorButtons::forceNoRepeat(CCMenuItemSpriteExtra* item, bool force) {
     if (!item) return;
     static_cast<REBCCMenuItemSpriteExtra*>(item)->forceNoRepeat(force);
@@ -38,6 +52,11 @@ void REBCCMenuItemSpriteExtra::setRepeatable(bool repeatable) {
         unschedule(schedule_selector(REBCCMenuItemSpriteExtra::checkHold));
         fields->m_isHolding = false;
     });
+}
+
+bool REBCCMenuItemSpriteExtra::isRepeatable() {
+    auto fields = m_fields.self();
+    return fields->m_repeatable && !fields->m_forceNoRepeat;
 }
 
 void REBCCMenuItemSpriteExtra::forceNoRepeat(bool force) {
@@ -92,6 +111,81 @@ void REBCCMenuItemSpriteExtra::unselected() {
     }
 }
 
+void REBButton::modify() {
+    auto fields = m_fields.self();
+
+    addSelectCallback("repeat-select"_spr, [this, fields] () {
+        if (!RepeatingEditorButtons::isEnabled()) return;
+        if (fields->m_skipSelectCheck) return;
+
+        if (fields->m_repeatable) {
+            fields->m_startScale = getScale();
+            auto repeatRate = RepeatingEditorButtons::getSetting<int, "repeat-rate">() / 1000.f;
+            auto repeatDelay = RepeatingEditorButtons::getSetting<int, "repeat-delay">() / 1000.f;
+
+            schedule(schedule_selector(REBButton::checkHold), repeatRate, kCCRepeatForever, repeatDelay);
+        }
+    });
+
+    addUnselectCallback("repeat-unselect"_spr, [this, fields] () {
+        if (!RepeatingEditorButtons::isEnabled()) return;
+
+        if (fields->m_repeatable) {
+            unschedule(schedule_selector(REBButton::checkHold));
+            runAction(CallFuncExt::create([fields] {
+                fields->m_isHolding = false;
+            }));
+        }
+    });
+
+    addActivateCallback("repeat-activate"_spr, [this, fields] {
+        if (!fields->m_repeatable || !fields->m_isHolding || fields->m_allowActivate) {
+            return ListenerResult::Propagate;
+        }
+
+        return ListenerResult::Stop;
+    }, -1);
+}
+
+void REBButton::setRepeatable(bool repeatable) {
+    auto fields = m_fields.self();
+    fields->m_repeatable = repeatable;
+
+    removeEventListener("lost-focus"_spr);
+    addEventListener("lost-focus"_spr, LostFocusEvent(), [this, fields] {
+        unschedule(schedule_selector(REBButton::checkHold));
+        fields->m_isHolding = false;
+    });
+}
+
+bool REBButton::isRepeatable() {
+    auto fields = m_fields.self();
+    return fields->m_repeatable;
+}
+
+void REBButton::checkHold(float dt) {
+    auto fields = m_fields.self();
+    fields->m_isHolding = true;
+    auto scale = getScale();
+
+    fields->m_allowActivate = true;
+    activate();
+    fields->m_allowActivate = false;
+
+    fields->m_skipSelectCheck = true;
+    selected();
+    fields->m_skipSelectCheck = false;
+
+    resetDefaults();
+
+    if (!isEnabled()) {
+        setScale(fields->m_startScale);
+    }
+    else {
+        setScale(scale);
+    }
+}
+
 void RepeatingEditorButtons::onEditor() {
     auto editor = getEditor();
 
@@ -140,15 +234,18 @@ void RepeatingEditorButtons::onEditor() {
 void RepeatingEditorButtons::handleEditTab() {
     auto editor = getEditor();
 
-    if (editor->m_editButtonBar) {
-        for (auto node : editor->m_editButtonBar->m_buttonArray->asExt()) {
-            auto btn = typeinfo_cast<CCMenuItemSpriteExtra*>(node);
-            if (!btn) continue;
+    auto editMode = alpha::editor_tabs::getMode(alpha::editor_tabs::Edit);
+    if (!editMode) return;
 
-            RepeatingEditorButtons::setRepeatable(btn, true);
-        }
+    auto editTab = editMode->getTab("edit");
+    if (!editTab) return;
+
+    for (auto node : editTab->getNode()->getItems()->asExt<CCNode>()) {
+        auto btn = typeinfo_cast<CCMenuItemSpriteExtra*>(node);
+        if (!btn) continue;
+
+        RepeatingEditorButtons::setRepeatable(btn, true);
     }
-
 #ifndef GEODE_IS_MOBILE
     if (editor->m_dpadMoveNode) {
         auto dpadMenu = editor->m_dpadMoveNode->getChildByID("dpad-menu");

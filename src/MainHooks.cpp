@@ -1,5 +1,6 @@
 #include "MainHooks.hpp"
 #include <Geode/ui/GeodeUI.hpp>
+#include "nodes/AnimatedNotification.hpp"
 #include "nodes/ShadowLabel.hpp"
 #include "module/ModuleRegistry.hpp"
 #include "modules/UIScaling.hpp"
@@ -108,6 +109,90 @@ bool MainEditorUI::init(LevelEditorLayer* editorLayer) {
         m_toolbarHeight = tinker::utils::ui::getToolbarHeight(false);
         EditorZoomEvent().send(editorLayer->m_objectLayer->getScale());
     }));
+
+    bool dismissedEditTabAlert = Mod::get()->getSavedValue<bool>("Alerts/dismissed-edit-tab-alert", false);
+
+    if (!dismissedEditTabAlert) {
+        auto editTabAlert = geode::NineSlice::create("simple-popup-square.png"_spr);
+        editTabAlert->setVisible(false);
+        editTabAlert->setAnchorPoint({0.5f, 0.f});
+        editTabAlert->setScale(UIScaling::getToolbarScale() * 0.9f);
+        editTabAlert->setPosition({getContentWidth() / 2.f, tinker::utils::ui::getToolbarHeight() + 5.f});
+        editTabAlert->setLayout(SimpleColumnLayout::create()
+            ->setGap(5.f)
+            ->setPadding({7.f, 7.f, 7.f, 7.f})
+            ->setMainAxisScaling(AxisScaling::Fit)
+            ->setCrossAxisScaling(AxisScaling::Fit)
+        );
+        editTabAlert->setID("try-betteredit-edit-tab-alert"_spr);
+        editTabAlert->setZOrder(500);
+
+        auto editTabAlertLabel = geode::Label::create("Prefer BetterEdit's Move Menu?", "bigFont.fnt");
+        editTabAlertLabel->setScale(0.4f);
+        editTabAlertLabel->setID("try-betteredit-edit-tab-label"_spr);
+
+        editTabAlert->addChild(editTabAlertLabel);
+
+        auto buttonContainer = CCNode::create();
+        buttonContainer->setLayout(SimpleRowLayout::create()
+            ->setGap(5.f)
+            ->setMainAxisScaling(AxisScaling::Fit)
+            ->setCrossAxisScaling(AxisScaling::Fit)
+        );
+        buttonContainer->setID("button-container"_spr);
+
+        auto tryBtnSpr = ButtonSprite::create("Try it!", 100.f, 50.f, 1.f, false, "bigFont.fnt", "GJ_button_01.png", 32.f);
+        auto tryBtn = geode::Button::createWithNode(tryBtnSpr, [editTabAlert] (auto sender) {
+            editTabAlert->setVisible(false);
+            
+            tinker::ui::AnimatedNotification::create("Switched to the BetterEdit style Move Menu!", 3.f)->show();
+
+            Mod::get()->setSettingValue("RedesignedEditTab-enabled", true);
+            Mod::get()->setSavedValue("Alerts/dismissed-edit-tab-alert", true);
+        });
+        tryBtn->setScale(0.7f);
+        tryBtn->setID("try-button"_spr);
+
+        buttonContainer->addChild(tryBtn);
+
+        auto noThanksBtnSpr = ButtonSprite::create("No Thanks", 100.f, 50.f, 1.f, false, "bigFont.fnt", "GJ_button_04.png", 32.f);
+        auto noThanksBtn = geode::Button::createWithNode(noThanksBtnSpr, [editTabAlert] (auto sender) {
+            editTabAlert->setVisible(false);
+            tinker::ui::AnimatedNotification::create("You can always enable it in Tinker settings\nif you change your mind!", 3.f)->show();
+            
+            Mod::get()->setSavedValue("Alerts/dismissed-edit-tab-alert", true);
+        });
+        noThanksBtn->setScale(0.7f);
+        noThanksBtn->setID("no-thanks"_spr);
+
+        buttonContainer->addChild(noThanksBtn);
+
+        buttonContainer->updateLayout();
+
+        editTabAlert->addChild(buttonContainer);
+
+        editTabAlert->updateLayout();
+
+        addChild(editTabAlert);
+
+        auto editMode = alpha::editor_tabs::getMode(alpha::editor_tabs::Edit);
+        if (editMode) {
+            auto editTab = editMode->getTab("edit");
+            if (editTab) {
+                addEventListener(alpha::editor_tabs::Tab::SwitchTabEvent(), [editTab, editTabAlert] (alpha::editor_tabs::Tab* tab, bool show) {
+                    bool dismissedEditTabAlert = Mod::get()->getSavedValue<bool>("Alerts/dismissed-edit-tab-alert", false);
+                    if (dismissedEditTabAlert) return;
+                
+                    editTabAlert->setVisible(show && tab == editTab);
+                });
+            }
+        }
+
+        editTabAlert->addEventListener(UIScaleUpdated(), [this, editTabAlert] (float scale, bool scaleToolbars) {
+            editTabAlert->setScale(UIScaling::getToolbarScale() * 0.9f);
+            editTabAlert->setPosition({getContentWidth() / 2.f, tinker::utils::ui::getToolbarHeight() + 5.f});
+        });
+    }
 
     /*auto mirror = alpha::ui::MirrorNode::create(this);
     mirror->showOriginal(false);

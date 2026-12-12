@@ -1,3 +1,8 @@
+# 1.2.0-beta.17
+- <c-dddddd>Add BetterEdit Edit Tab</c>
+- <c-dddddd>Fix Repeating Editor Buttons not working with non move buttons in the edit tab</c>
+- <c-dddddd>Fix UI Scale of Start Pos Switcher tab being incorrect when toggling it on</c>
+
 # 1.2.0-beta.16
 - <c-dddddd>Fix Advanced Grid Controls missing texture</c>
 - <c-dddddd>Fix changing the color channel input also changing the text when editing multiple text objects</c>
