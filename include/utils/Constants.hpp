@@ -7,6 +7,9 @@
 namespace tinker::constants {
 
 constexpr float ToolbarHeight = 92.f;
+constexpr int NumOfBackgrounds = 59;
+constexpr int NumOfGrounds = 22;
+constexpr int NumOfMiddlegrounds = 4;
 
 namespace color_channels {
     
@@ -63,7 +66,9 @@ static const std::unordered_map<int, std::string> ColorNamesShort = {
 
 namespace colors {
 
+constexpr cocos2d::ccColor3B DefaultBackground = {166, 166, 166};
 constexpr cocos2d::ccColor3B DefaultGround = {166, 166, 166};
+constexpr cocos2d::ccColor3B DefaultGroundLine = {225, 225, 225};
 constexpr cocos2d::ccColor3B DefaultMiddleground1 = {100, 100, 100};
 constexpr cocos2d::ccColor3B DefaultMiddleground2 = {150, 150, 150};
 
@@ -160,6 +165,10 @@ constexpr int TeleportTrigger = 3022;
 constexpr int EnterStopTrigger = 3023;
 constexpr int AreaStopTrigger = 3024;
 constexpr int EditAdvancedFollowTrigger = 3660;
+
+constexpr int ChangeBackgroundTrigger = 3029;
+constexpr int ChangeGroundTrigger = 3030;
+constexpr int ChangeMiddlegroundTrigger = 3031;
 
 constexpr int PulseTrigger = 1006;
 constexpr int AlphaTrigger = 1007;
