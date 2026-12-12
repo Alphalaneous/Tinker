@@ -40,39 +40,15 @@ bool AutoBuildHelper::onToggled(bool state) {
 
     if (state) {
         onEditor();
-        if (pauseLayer) {
-            if (getSetting<bool, "show-on-pause">()) {
-                showOnPause();
-            }
-        }
     }
     else {
-        removeEventListener("on-pause");
-        if (getSetting<bool, "show-on-pause">()) {
-            removeFromPause();
-        }
-        else {
-            removeFromEditorUI();
-        }
+        removeFromEditorUI();
     }
 
     return true;
 }
 
 bool AutoBuildHelper::onSettingChanged(std::string_view key, const matjson::Value& value) {
-    if (key == "show-on-pause") {
-        auto res = value.asBool();
-        if (!res) return true;
-        auto onPause = res.unwrap();
-        if (onPause) {
-            removeFromEditorUI();
-            showOnPause();
-        }
-        else {
-            removeFromPause();
-            showOnEditorUI();
-        }
-    }
     return true;
 }
 
@@ -114,41 +90,7 @@ void AutoBuildHelper::showOnEditorUI() {
     }
 }
 
-void AutoBuildHelper::showOnPause() {
-    auto pauseLayer = MainEditorPauseLayer::get();
-    if (!pauseLayer) return;
-
-    auto menu = pauseLayer->getChildByID("guidelines-menu");
-    if (!menu) return;
-
-    auto autoBuildHelperSpr = CCSprite::create("build_helper.png"_spr);
-    autoBuildHelperSpr->setID("auto-build-helper-sprite"_spr);
-    
-    auto autoBuildHelperSprOn = CircleButtonSprite::create(autoBuildHelperSpr, CircleBaseColor::Cyan, CircleBaseSize::Small);
-    auto autoBuildHelperSprOff = CircleButtonSprite::create(autoBuildHelperSpr, CircleBaseColor::Gray, CircleBaseSize::Small);
-
-    autoBuildHelperSprOn->setID("auto-build-helper-sprite-on"_spr);
-    autoBuildHelperSprOff->setID("auto-build-helper-sprite-off"_spr);
-
-    autoBuildHelperSprOn->setContentSize({40.f, 40.f});
-    autoBuildHelperSprOff->setContentSize({40.f, 40.f});
-
-    m_bhToggler = CCMenuItemToggler::create(autoBuildHelperSprOff, autoBuildHelperSprOn, EditorUI::get(), menu_selector(AutoBuildHelper::onToggleAutoBuildHelper));
-    m_bhToggler->setID("auto-build-helper-button"_spr);
-    m_bhToggler->toggle(getSaved<Save::Global, bool, "quick-toggle-on">());
-    m_bhToggler->setZOrder(999);
-
-    menu->addChild(m_bhToggler);
-    menu->updateLayout();
-}
-
 void AutoBuildHelper::onEditor() {
-    addEventListener("on-pause", EditorPausedEvent(), [this] (EditorPauseLayer* editorPauseLayer) {
-        if (!getSetting<bool, "show-on-pause">()) return;
-        showOnPause();
-    });
-
-    if (getSetting<bool, "show-on-pause">()) return;
     showOnEditorUI();
 }
 

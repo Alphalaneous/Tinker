@@ -3,6 +3,9 @@
 - <c-dddddd>Fix Repeating Editor Buttons not working with non move buttons in the edit tab</c>
 - <c-dddddd>Fix UI Scale of Start Pos Switcher tab being incorrect when toggling it on</c>
 - <c-dddddd>Editor Touch Fix now handles multiple touches at once and cancels them all at playtest</c>
+- <c-dddddd>Fix some layouts potentially getting misaligned if they update via Tinker while a button is pressed</c>
+- <c-dddddd>Add a fix for expanding circles being the wrong size in vanilla when editor animations are off or they are set to animate on trigger</c>
+- <c-dddddd>Remove Auto Build Helper show in pause setting as it was nonfunctional anyways</c>
 
 # 1.2.0-beta.16
 - <c-dddddd>Fix Advanced Grid Controls missing texture</c>

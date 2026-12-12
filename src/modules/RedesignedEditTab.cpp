@@ -278,8 +278,8 @@ void RedesignedEditTab::reloadButtons() {
     for (auto node : editTab->getNode()->getItems()->asExt<CCNode>()) {
         node->setScale(0.575f);
 
-        auto mirror = alpha::ui::MirrorNode::create(node);
-        mirror->setViewportSize(node->getScaledContentSize());
+        auto mirror = alpha::ui::MirrorNode::create(node, node->getScaledContentSize());
+        mirror->setFrameRate(30.f);
 
         auto btn = geode::Button::createWithNode(mirror, [nodeRef = WeakRef(node)] (geode::Button* sender) {
             auto node = nodeRef.lock();

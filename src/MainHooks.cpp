@@ -174,7 +174,20 @@ void MainEditorUI::showUI(bool show) {
 void MainEditorUI::updateFor(geode::ZStringView id) {
     auto node = getChildByID(id);
     if (node) {
+        std::unordered_map<CCMenuItemSpriteExtra*, float> scales{};
+        for (auto child : node->getChildrenExt()) {
+            auto item = typeinfo_cast<CCMenuItemSpriteExtra*>(child);
+            if (!item) continue;
+
+            scales[item] = item->getScale();
+            item->setScale(item->m_baseScale);
+        }
+
         node->updateLayout();
+
+        for (const auto& [k, v] : scales) {
+            k->setScale(v);
+        }
     }
 }
 
