@@ -28,7 +28,7 @@ Tools to interface with this mod as a mod developer.
 - <c-dddddd>Listen for when the UI scale is changed.</c>
 
 ```cpp
-#include <alphalaneous.tinker/include/UIScaling.hpp>
+#include <alphalaneous.tinker/UIScaling.hpp>
 
 // scale will be 1 if the setting is turned off while in the editor
 tinker::ui_scaling::UIScaleUpdated().listen([] (float scale, bool scaleToolbars) {
