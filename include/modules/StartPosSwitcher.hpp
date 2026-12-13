@@ -9,6 +9,7 @@
 #include <Geode/ui/Toggler.hpp>
 #include <alphalaneous.alphas-ui-pack/nodes/RenderNode.hpp>
 #include <alphalaneous.editortab_api/api/Tab.hpp>
+#include <unordered_map>
 #include "module/Module.hpp"
 #include "nodes/StartPosOverlay.hpp"
 
@@ -100,6 +101,8 @@ protected:
 
     alpha::ui::RenderNode* m_render = nullptr;
     geode::Ref<StartPosObject> m_startPos = nullptr;
+
+    std::unordered_map<StartPosSwitcher::PlaytestStart, geode::Toggler*> m_togglers{};
 };
 
 class CreateStartPosPopup : public geode::Popup {

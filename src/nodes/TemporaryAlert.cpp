@@ -15,6 +15,11 @@ TemporaryAlert* TemporaryAlert::create(geode::Function<void()> onConfirm, std::s
     return nullptr;
 }
 
+void TemporaryAlert::dismissAlert(geode::ZStringView id) {
+    Mod::get()->setSavedValue(fmt::format("TemporaryAlert/{}/dismissed", id), true);
+    Dismissed(id).send();
+}
+
 bool TemporaryAlert::init(geode::Function<void()> onConfirm, std::string alertID, std::string labelText, geode::ZStringView yes, geode::ZStringView no, std::string yesNotif, std::string noNotif) {
     m_onConfirm = std::move(onConfirm);
     m_alertID = std::move(alertID);
@@ -54,8 +59,7 @@ bool TemporaryAlert::init(geode::Function<void()> onConfirm, std::string alertID
             m_onConfirm();
         }
 
-        Mod::get()->setSavedValue(fmt::format("TemporaryAlert/{}/dismissed", m_alertID), true);
-        setVisible(false);
+        tinker::ui::TemporaryAlert::dismissAlert(m_alertID);
     });
     yesBtn->setScale(0.5f);
     yesBtn->setID("yes-button"_spr);
@@ -66,8 +70,7 @@ bool TemporaryAlert::init(geode::Function<void()> onConfirm, std::string alertID
     auto noBtn = geode::Button::createWithNode(noBtnSpr, [this] (auto sender) {
         tinker::ui::AnimatedNotification::create(m_noNotif, 3.f)->show();
         
-        Mod::get()->setSavedValue(fmt::format("TemporaryAlert/{}/dismissed", m_alertID), true);
-        setVisible(false);
+        tinker::ui::TemporaryAlert::dismissAlert(m_alertID);
     });
     noBtn->setScale(0.5f);
     noBtn->setID("no-button"_spr);
@@ -86,6 +89,10 @@ bool TemporaryAlert::init(geode::Function<void()> onConfirm, std::string alertID
     setZOrder(1000);
     
     bg->setPosition(getContentSize() / 2.f);
+
+    addEventListener(Dismissed(alertID), [this] {
+        setVisible(false);
+    });
 
     return true;
 }

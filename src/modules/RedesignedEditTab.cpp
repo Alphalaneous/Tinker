@@ -5,6 +5,7 @@
 #include "modules/UIScaling.hpp"
 #include "nodes/PageLayer.hpp"
 #include "MainHooks.hpp"
+#include "nodes/TemporaryAlert.hpp"
 #include <numeric>
 
 using namespace geode::prelude;
@@ -164,6 +165,7 @@ void RETEditorUI::updateDpadStepLabel() {
 
 bool RedesignedEditTab::onToggled(bool state) {
     if (state) {
+        tinker::ui::TemporaryAlert::dismissAlert("new-betteredit-tab");
         onEditor();
         reloadButtons();
     }
@@ -217,7 +219,7 @@ void RedesignedEditTab::onEditor() {
     dpadContainer->addChild(tinker::ui::MovePad::create("1/15", 1, 1.f, EditCommand::SmallLeft));
     dpadContainer->addChild(tinker::ui::MovePad::create("1", 2, 1.f, EditCommand::Left));
     dpadContainer->addChild(tinker::ui::MovePad::create("5", 3, 1.f, EditCommand::BigLeft));
-    dpadContainer->addChild(tinker::ui::MovePad::create("1/30", 1, 0.6f, EditCommand::TinyLeft));
+    dpadContainer->addChild(tinker::ui::MovePad::create("1/60", 1, 0.6f, EditCommand::TinyLeft));
     dpadContainer->addChild(tinker::ui::MovePad::create("1/2", 5, 1.f, EditCommand::HalfLeft));
     dpadContainer->addChild(tinker::ui::MovePad::create("1/4", 5, 0.6f, static_cast<EditCommand>(21)));
     dpadContainer->addChild(tinker::ui::MovePad::create("1/8", 5, 0.45f, static_cast<EditCommand>(29)));

@@ -326,9 +326,8 @@ void StartPosContainer::addToggle(std::string text, geode::ZStringView id, Start
     
     auto toggle = geode::Toggler::createWithStandardSprites(1.f, [this, switcher, parent, type] (geode::Toggler* sender, bool isToggled) {
         switcher->setSaved<Save::Level, "playtest-start">(static_cast<int>(type));
-        for (auto child : parent->getChildrenExt()) {
-            auto toggle = child->getChildByType<geode::Toggler>();
-            toggle->setToggled(sender == toggle);
+        for (const auto& [k, toggler] : m_togglers) {
+            toggler->setToggled(sender == toggler);
         }
     });
 
@@ -337,6 +336,8 @@ void StartPosContainer::addToggle(std::string text, geode::ZStringView id, Start
     toggle->setToggled(switcher->getSaved<Save::Level, int, "playtest-start">(static_cast<int>(StartPosSwitcher::PlaytestStart::Latest)) == static_cast<int>(type));
 
     container->addChild(toggle);
+
+    m_togglers[type] = toggle;
 
     auto label = geode::Label::create(std::move(text), "bigFont.fnt");
     label->setScale(0.275f);
@@ -358,6 +359,14 @@ void StartPosContainer::updateStartPos(int idx) {
     setStartPos(switcher->startPosForIndex(idx));
 
     if (m_live) {
+        if (StartPosSwitcher::getSetting<bool, "auto-switch-to-switcher">()) {
+            switcher->setSaved<Save::Level, "playtest-start">(static_cast<int>(StartPosSwitcher::PlaytestStart::Switcher));
+            switcher->m_startPosContainer->setStartPos(m_startPos);
+
+            for (const auto& [k, toggler] : switcher->m_startPosContainer->m_togglers) {
+                toggler->setToggled(k == StartPosSwitcher::PlaytestStart::Switcher);
+            }
+        }
         switcher->switchLive();
     }
 }
@@ -563,6 +572,7 @@ bool StartPosSwitcher::onToggled(bool state) {
         m_liveStartPosContainer = nullptr;
 
         removeEventListener("editor-move");
+        removeEventListener("object-move");
         removeEventListener("ui-scale");
         removeEventListener("show-ui");
     }
@@ -615,6 +625,10 @@ void StartPosSwitcher::onEditor() {
     addEventListener("editor-move", EditorMoveEvent(), [this, editorLayer] (cocos2d::CCPoint position) {
         if (editorLayer->m_playbackMode != PlaybackMode::Not) return;
         m_cameraDirty++;
+    });
+
+    addEventListener("object-move", ObjectMovedEvent(), [this] () {
+        sortStartPositions();
     });
 
     addEventListener("ui-scale", UIScaleUpdated(), [this] (float scale, bool scaleToolbars) {
@@ -824,6 +838,7 @@ void SPSLevelEditorLayer::onPlaytest() {
     }
     else if (switcher->m_tempStartPos) {
         startPos = switcher->m_tempStartPos;
+        switcher->m_liveStartPosContainer->setStartPos(startPos);
     }
     else {
         auto findStartPos = [] (const std::vector<geode::Ref<StartPosObject>>& vec) -> StartPosObject* {

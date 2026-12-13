@@ -1,6 +1,5 @@
 #include "MainHooks.hpp"
 #include <Geode/ui/GeodeUI.hpp>
-#include "nodes/AnimatedNotification.hpp"
 #include "nodes/ShadowLabel.hpp"
 #include "module/ModuleRegistry.hpp"
 #include "modules/UIScaling.hpp"
@@ -8,6 +7,7 @@
 #include <alphalaneous.editortab_api/API.hpp>
 #include "../../include/UIScaling.hpp"
 #include "settings/SettingsPopup.hpp"
+#include "utils/Settings.hpp"
 #include "utils/Timestamp.hpp"
 #include "utils/next-free/NextFreeProvider.hpp"
 #include "utils/UI.hpp"
@@ -111,6 +111,10 @@ bool MainEditorUI::init(LevelEditorLayer* editorLayer) {
         EditorZoomEvent().send(editorLayer->m_objectLayer->getScale());
     }));
 
+    if (tinker::utils::settings::get<bool, "RedesignedEditTab-enabled">()) {
+        tinker::ui::TemporaryAlert::dismissAlert("new-betteredit-tab");
+    }
+
     auto editTabAlert = tinker::ui::TemporaryAlert::create([] {
             Mod::get()->setSettingValue("RedesignedEditTab-enabled", true);
         }, 
@@ -132,6 +136,10 @@ bool MainEditorUI::init(LevelEditorLayer* editorLayer) {
             addEventListener(alpha::editor_tabs::Tab::SwitchTabEvent(), [editTab, editTabAlert] (alpha::editor_tabs::Tab* tab, bool show) {
                 editTabAlert->setVisible(show && tab == editTab);
             });
+
+            addEventListener(ShowUIEvent(), [editTab, editTabAlert] (bool show) {
+                editTabAlert->setVisible(show && alpha::editor_tabs::getCurrentTab() == editTab);
+            });
         }
     }
 
@@ -140,7 +148,7 @@ bool MainEditorUI::init(LevelEditorLayer* editorLayer) {
         editTabAlert->setPosition({getContentWidth() / 2.f, tinker::utils::ui::getToolbarHeight() + 5.f});
     });
 
-    m_uiItems->addObject(editTabAlert);
+
 
     /*auto mirror = alpha::ui::MirrorNode::create(this);
     mirror->showOriginal(false);

@@ -1,3 +1,10 @@
+# 1.2.0-beta.19
+- <c-dddddd>Improve temporary alert visbility and dismissal</c>
+- <c-dddddd>Fixed "1/60" being incorrectly labelled as "1/30" in the BetterEdit Edit Tab</c>
+- <c-dddddd>Fixed Start Pos Switcher not properly resorting when a Start Pos is moved</c>
+- <c-dddddd>Fixed play from Start Pos button showing the wrong Start Pos in the live controls</c>
+- <c-dddddd>Start Pos Switcher will now automatically switch to switcher mode if you switch Start Positions during playtest. This can be changed in settings. You can still switch back the mode in the **Start Pos** tab in the **View** mode</c>
+
 # 1.2.0-beta.18
 - <c-dddddd>BetterEdit edit tab alert visibility hotfix</c>
 
