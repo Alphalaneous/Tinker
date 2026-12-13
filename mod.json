@@ -289,6 +289,12 @@
 			"name": "Enable Old Color Trigger Textures",
 			"description": "See the old color trigger textures when looking at old levels."
 		},
+        "LiveBackgroundTriggers-enabled": {
+            "type": "bool",
+            "default": true,
+            "name": "Enable Live Background Triggers",
+            "description": "Preview background, ground, and middleground change triggers as you pan."
+        },
 		"fixes-title": {
 			"type": "title",
 			"name": "Fixes"
