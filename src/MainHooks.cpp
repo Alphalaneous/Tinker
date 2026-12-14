@@ -360,8 +360,8 @@ void MainEditorUI::updateCreateMenu(bool selectTab) {
     EditorUI::updateCreateMenu(selectTab);
 }
 
-void MainEditorUI::updateZoom(float zoom) {
-    EditorUI::updateZoom(zoom);
+void MainEditorUI::updateZoom(float zoom, cocos2d::CCPoint p1) {
+    EditorUI::updateZoom(zoom, p1);
     EditorZoomEvent().send(zoom);
 }
 

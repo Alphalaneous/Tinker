@@ -74,9 +74,6 @@ bool StatusBarNode::init() {
     zoomLabel->addEventListener(EditorZoomEvent(), [this, zoomLabel] (float zoom) {
         zoomLabel->setText(fmt::format("Zoom: {}", numToString(zoom, 2)));
         zoomLabel->validate();
-
-        m_leftNode->updateLayout();
-        updateLayout();
     });
 
     zoomLabel->setText(fmt::format("Zoom: {}", numToString(objectLayer->getScale(), 2)));
@@ -95,8 +92,6 @@ bool StatusBarNode::init() {
         
         positionLabel->setText(fmt::format("Pos: ({}, {})", numToString(linePosInObject.x, 2), numToString(linePosInObject.y - 90.f, 2)));
         positionLabel->validate();
-
-        updateLayouts();
     });
 
     auto screenCenter = CCPoint{winSize.width * 0.5f, winSize.height * 0.5f};
@@ -112,8 +107,6 @@ bool StatusBarNode::init() {
     objectsLabel->addEventListener(ObjectChangeEvent(), [this, objectsLabel] (float lastObjectX) {
         objectsLabel->setText(fmt::format("Objects: {}", LevelEditorLayer::get()->m_objectCount));
         objectsLabel->validate();
-
-        updateLayouts();
     });
     objectsLabel->setText(fmt::format("Objects: {}", LevelEditorLayer::get()->m_objectCount));
     objectsLabel->validate();
@@ -123,8 +116,6 @@ bool StatusBarNode::init() {
     activeLabel->addEventListener(ActiveObjectsChangedEvent(), [this, activeLabel] (int count) {
         activeLabel->setText(fmt::format("Active: {}", count));
         activeLabel->validate();
-
-        updateLayouts();
     });
     activeLabel->setText(fmt::format("Active: {}", LevelEditorLayer::get()->m_activeObjectsCount));
     activeLabel->validate();
@@ -134,28 +125,56 @@ bool StatusBarNode::init() {
     lengthLabel->addEventListener(ObjectChangeEvent(), [this, lengthLabel] (float lastObjectX) {
         lengthLabel->setText(fmt::format("Length: {}", LengthInEditor::getTime(lastObjectX)));
         lengthLabel->validate();
-
-        updateLayouts();
     });
 
     lengthLabel->addEventListener(ObjectMovedEvent(), [this, lengthLabel] () {
         lengthLabel->setText(fmt::format("Length: {}", LengthInEditor::getTime(LevelEditorLayer::get()->getLastObjectX())));
         lengthLabel->validate();
-
-        updateLayouts();
     });
 
     lengthLabel->setText(fmt::format("Length: {}", LengthInEditor::getTime(LevelEditorLayer::get()->getLastObjectX())));
     lengthLabel->validate();
 
-    m_leftNode->updateLayout();
-    m_rightNode->updateLayout();
+    m_timeLabel = addLabel("time-label"_spr, 300, true);
 
-    updateLayout();
+    #ifdef GEODE_IS_DESKTOP
+    m_mousePosLabel = addLabel("mouse-pos-label"_spr, 200, false);
+    #endif
 
-    //schedule(schedule_selector(StatusBar::checkTime));
+    update(0);
 
     return true;
+}
+
+void StatusBarNode::update(float dt) {
+    auto editor = LevelEditorLayer::get();
+
+    if (editor->m_playbackActive) {
+        m_timeLabel->setText(fmt::format("Music: {}s", numToString(editor->m_drawGridLayer->m_musicTime, 2)));
+    }
+    else {
+        m_timeLabel->setText("Music: Inactive");
+    }
+    m_timeLabel->validate();
+
+    if (m_mousePosLabel) {
+        auto pos = editor->m_objectLayer->convertToNodeSpace(getMousePos()) - CCPoint{0.f, 90.f};
+
+        m_mousePosLabel->setText(fmt::format("Mouse Pos: ({}, {})", numToString(pos.x, 2), numToString(pos.y, 2)));
+        m_mousePosLabel->validate();
+    }
+
+    updateLayouts();
+}
+
+void StatusBarNode::onEnter() {
+    CCLayerColor::onEnter();
+    scheduleUpdate();
+}
+
+void StatusBarNode::onExit() {
+    CCLayerColor::onExit();
+    unscheduleUpdate();
 }
 
 geode::Label* StatusBarNode::addLabel(ZStringView id, int idx, bool right) {
@@ -170,12 +189,6 @@ geode::Label* StatusBarNode::addLabel(ZStringView id, int idx, bool right) {
     node->addChild(label);
 
     return label;
-}
-
-void StatusBarNode::checkTime(float dt) {
-    auto editor = LevelEditorLayer::get();
-
-    log::info("time: {}", editor->m_drawGridLayer->m_musicTime);
 }
 
 void StatusBarNode::updateLayouts() {

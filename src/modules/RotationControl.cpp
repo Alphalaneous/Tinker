@@ -21,6 +21,9 @@ bool RotationControl::onSettingChanged(std::string_view key, const matjson::Valu
         rotationControl->updateScale(state, controlScale);
         return true;
     }
+    if (key == "scroll-inputs") {
+        return true;
+    }
     if (key == "control-scale") {
         bool followUIScale = RotationControl::getSetting<bool, "follow-ui-scale">();
         float controlScale = value.asFloat().unwrapOrDefault();

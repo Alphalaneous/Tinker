@@ -1,6 +1,5 @@
 #include "modules/ImprovedControls.hpp"
 #include <alphalaneous.alphas-ui-pack/Utils.hpp>
-#include "Events.hpp"
 #include "modules/UIScaling.hpp"
 #include "utils/Constants.hpp"
 #include "utils/String.hpp"
@@ -45,6 +44,9 @@ bool ImprovedControls::onSettingChanged(std::string_view key, const matjson::Val
 
         rotateControl->updateScale(state, controlScale);
         scaleControl->updateScale(state, ImprovedControls::getSetting<bool, "scale-with-zoom">(), controlScale);
+        return true;
+    }
+    if (key == "scroll-inputs") {
         return true;
     }
     if (key == "control-scale") {
@@ -105,6 +107,8 @@ int ImprovedControls::getPrecisionFromFloat(float value) {
 void ICEditorUI::activateRotationControl(CCObject* sender) {
     bool visible = m_rotationControl->isVisible();
     EditorUI::activateRotationControl(sender);
+    auto control = static_cast<ICGJRotationControl*>(m_rotationControl);
+    control->updateScale(ImprovedControls::getSetting<bool, "follow-ui-scale">(), ImprovedControls::getSetting<float, "control-scale">());
 
     if (!visible) {
         CCArray* arr = nullptr;
@@ -115,7 +119,6 @@ void ICEditorUI::activateRotationControl(CCObject* sender) {
             arr = m_selectedObjects;
         }
 
-        auto control = static_cast<ICGJRotationControl*>(m_rotationControl);
         control->loadValues(arr);
         auto fields = control->m_fields.self();
         fields->m_lastRotation = 0.f;
@@ -157,9 +160,11 @@ void ICEditorUI::activateTransformControl(cocos2d::CCObject* sender) {
 }
 
 void ICEditorUI::angleChanged(float angle, bool lock) {
-    CCPoint pivotPoint{};
+    auto control = static_cast<ICGJRotationControl*>(m_rotationControl);
+    auto controlFields = control->m_fields.self();
 
     CCArray* objs = nullptr;
+    auto pivotPoint = control->getPivot();
 
     if (m_selectedObject && m_selectedObjects->count() == 0) {
         bool usesTeleportOwner = false;
@@ -167,13 +172,11 @@ void ICEditorUI::angleChanged(float angle, bool lock) {
             auto owner = static_cast<GameObject*>(m_selectedObject->getUserObject("teleport-owner"_spr));
             if (owner) {
                 objs = CCArray::createWithObject(owner);
-                pivotPoint = owner->getPosition();
                 usesTeleportOwner = true;
             }
         }
         if (!usesTeleportOwner) {
             objs = CCArray::createWithObject(m_selectedObject);
-            pivotPoint = m_selectedObject->getPosition();
         }
     }
     else {
@@ -184,15 +187,11 @@ void ICEditorUI::angleChanged(float angle, bool lock) {
                 objs->removeObjectAtIndex(i);
             }
         }
-        pivotPoint = getGroupCenter(objs, false);
     }
     
     if (objs) {
         auto first = objs->asExt<GameObject>()[0];
         if (!first) return;
-
-        auto control = static_cast<ICGJRotationControl*>(m_rotationControl);
-        auto controlFields = control->m_fields.self();
 
         if (controlFields->m_lastRotation == 0.f) {
             controlFields->m_lastRotation = angle;
@@ -525,6 +524,8 @@ bool ICGJScaleControl::init() {
     });
 
     fields->m_inputX->addEventListener(TextInputScrolledEvent(fields->m_inputX), [this, fields] (float count) {
+        if (!ImprovedControls::getSetting<bool, "scroll-inputs">()) return;
+        
         if (fields->m_inputX->isFocused()) {
             count = std::copysign(1, count);
         }
@@ -577,6 +578,8 @@ bool ICGJScaleControl::init() {
     });
 
     fields->m_inputY->addEventListener(TextInputScrolledEvent(fields->m_inputY), [this, fields] (float count) {
+        if (!ImprovedControls::getSetting<bool, "scroll-inputs">()) return;
+        
         if (fields->m_inputY->isFocused()) {
             count = std::copysign(1, count);
         }
@@ -640,6 +643,8 @@ bool ICGJScaleControl::init() {
     });
 
     fields->m_inputXY->addEventListener(TextInputScrolledEvent(fields->m_inputXY), [this, fields] (float count) {
+        if (!ImprovedControls::getSetting<bool, "scroll-inputs">()) return;
+        
         if (fields->m_inputXY->isFocused()) {
             count = std::copysign(1, count);
         }
@@ -1205,6 +1210,8 @@ bool ICGJRotationControl::init() {
     });
 
     fields->m_input->addEventListener(TextInputScrolledEvent(fields->m_input), [this, fields] (float count) {
+        if (!ImprovedControls::getSetting<bool, "scroll-inputs">()) return;
+        
         if (fields->m_input->isFocused()) {
             count = std::copysign(1, count);
         }
@@ -1398,12 +1405,27 @@ int ICGJRotationControl::getPrecision() {
     return fields->m_precision;
 }
 
+cocos2d::CCPoint ICGJRotationControl::getPivot() {
+    auto fields = m_fields.self();
+
+    if (fields->m_objects->count() == 1) {
+        auto first = fields->m_objects->asExt<GameObject>()[0];
+        if (first->m_objectID == tinker::constants::objects::LinkedOrangeTeleportPortal) {
+            auto owner = static_cast<GameObject*>(first->getUserObject("teleport-owner"_spr));
+            if (owner) {
+                return owner->getPosition();
+            }
+        }
+        return first->getPosition();
+    }
+
+    return EditorUI::get()->m_pivotPoint;
+}
+
 void ICGJRotationControl::loadValues(CCArray* objects) {
     if (!objects || objects->count() == 0) return;
     auto fields = m_fields.self();
     fields->m_objects = objects;
-
-    log::info("loadValues");
 
     GameObject* parent = nullptr;
     for (auto obj : objects->asExt<GameObject>()) {
@@ -1439,6 +1461,14 @@ void ICGJRotationControl::loadValues(CCArray* objects) {
     fields->m_input->setString(tinker::utils::string::floatToString(rot, getPrecision()));
 
     updateScale(ImprovedControls::getSetting<bool, "follow-ui-scale">(), ImprovedControls::getSetting<float, "control-scale">());
+}
+
+void ICGJRotationControl::onApplyAngle(cocos2d::CCObject* sender) {
+    // do nothing
+}
+
+void ICGJRotationControl::setAngle(float angle) {
+    // do nothing
 }
 
 float ICGJRotationControl::getThumbValue() const {

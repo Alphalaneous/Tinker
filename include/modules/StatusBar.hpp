@@ -15,12 +15,19 @@ public:
     static StatusBarNode* create();
     geode::Label* addLabel(geode::ZStringView id, int idx, bool right);
     void updateLayouts();
-    void checkTime(float dt);
+
+    void update(float dt) override;
+    void onEnter() override;
+    void onExit() override;
+
 protected:
     bool init() override;
 
     cocos2d::CCNode* m_leftNode = nullptr;
     cocos2d::CCNode* m_rightNode = nullptr;
+
+    geode::Label* m_timeLabel = nullptr;
+    geode::Label* m_mousePosLabel = nullptr;
 };
 
 }

@@ -728,6 +728,12 @@
 			"default": true,
 			"name": "Enabled"
 		},
+		"ImprovedControls-scroll-inputs": {
+			"type": "bool",
+			"default": true,
+			"name": "Scroll Inputs",
+			"description": "Allow scrolling on the text inputs to change their value."
+		},
 		"ImprovedControls-use-refresh-button": {
 			"type": "bool",
 			"default": false,
@@ -801,6 +807,12 @@
 			"type": "bool",
 			"default": true,
 			"name": "Enabled"
+		},
+		"RotationControl-scroll-inputs": {
+			"type": "bool",
+			"default": true,
+			"name": "Scroll Inputs",
+			"description": "Allow scrolling on the text inputs to change their value."
 		},
 		"RotationControl-use-refresh-button": {
 			"type": "bool",

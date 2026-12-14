@@ -72,6 +72,8 @@ bool InputContainer::init(geode::ZStringView text, geode::Function<void(const st
     });
 
     m_input->addEventListener(TextInputScrolledEvent(m_input), [this] (float count) {
+        if (!RotationControl::getSetting<bool, "scroll-inputs">()) return;
+        
         if (m_input->isFocused()) {
             count = std::copysign(1, count);
         }

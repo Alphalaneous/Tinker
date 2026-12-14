@@ -1,6 +1,7 @@
 #include "modules/StartPosSwitcher.hpp"
 #include <alphalaneous.editortab_api/API.hpp>
 #include <alphalaneous.level-storage-api/LevelStorageAPI.hpp>
+#include "modules/StatusBar.hpp"
 #include "modules/UIScaling.hpp"
 #include "utils/Constants.hpp"
 #include "utils/Objects.hpp"
@@ -645,6 +646,10 @@ void StartPosSwitcher::onEditor() {
     float y = 20.f * UIScaling::getScale();
 
     m_tab->getNode()->setScale(UIScaling::getToolbarScale());
+    if (StatusBar::isEnabled()) {
+        m_tab->getNode()->setPositionY(StatusBar::get()->m_toolbarOffset);
+    }
+    
     m_liveStartPosContainer->setScale(UIScaling::getScale());
     m_liveStartPosContainer->setPositionY(y);
 

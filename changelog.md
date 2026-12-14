@@ -1,3 +1,10 @@
+# 1.2.0-beta.21
+- <c-dddddd>Fix rotation grabber being reset when moving the selection</c>
+- <c-dddddd>Fix rotation pivot point updating during rotation, causing the object to move</c>
+- <c-dddddd>Fix inaccurate relative scale of Rotate and Scale controls with Improved Controls enabled</c>
+- <c-dddddd>Added Mouse Position (relative to level) and Music Time to the Status Bar</c>
+- <c-dddddd>Fix enabling Start Pos Switcher tab or Redesigned Edit Tab after the editor is loaded not being offset by the status bar if enabled</c>
+
 # 1.2.0-beta.20
 - <c-dddddd>Fix the "No Thanks" button not making the BetterEdit alert disappear immediately, and instead require you to switch tabs</c>
 - <c-dddddd>Fix a crash when editing multiple text objects</c>

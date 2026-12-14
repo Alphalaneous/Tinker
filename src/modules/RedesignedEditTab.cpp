@@ -2,6 +2,7 @@
 #include <alphalaneous.editortab_api/API.hpp>
 #include <alphalaneous.alphas-ui-pack/nodes/MirrorNode.hpp>
 #include "modules/RepeatingEditorButtons.hpp"
+#include "modules/StatusBar.hpp"
 #include "modules/UIScaling.hpp"
 #include "nodes/PageLayer.hpp"
 #include "MainHooks.hpp"
@@ -267,6 +268,10 @@ void RedesignedEditTab::onEditor() {
     redesignedTab->setContentSize(size);
     redesignedTab->setScale(toolbarScale);
     redesignedTab->addChild(m_buttons);
+
+    if (StatusBar::isEnabled()) {
+        redesignedTab->setPositionY(StatusBar::get()->m_toolbarOffset);
+    }
 };
 
 void RedesignedEditTab::reloadButtons() {

@@ -129,6 +129,10 @@ class $modify(ICGJRotationControl, GJRotationControl) {
     void handleModifier(geode::KeyboardModifier modifier);
 
     void applyRotation();
+    void onApplyAngle(cocos2d::CCObject* sender);
+    void setAngle(float angle);
+
+    cocos2d::CCPoint getPivot();
 
     void draw();
     bool ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event);

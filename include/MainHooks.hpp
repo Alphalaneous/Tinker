@@ -83,7 +83,7 @@ class $modify(MainEditorUI, EditorUI) {
     void updateButtons();
     void deactivateScaleControl();
     void updateCreateMenu(bool selectTab);
-    void updateZoom(float zoom);
+    void updateZoom(float zoom, cocos2d::CCPoint p1);
     void updateObjectInfoLabel();
     void moveObject(GameObject* object, cocos2d::CCPoint offset);
     void enableButton_(CreateMenuItem* button);
