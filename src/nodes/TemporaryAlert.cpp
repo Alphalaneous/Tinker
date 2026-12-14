@@ -90,7 +90,7 @@ bool TemporaryAlert::init(geode::Function<void()> onConfirm, std::string alertID
     
     bg->setPosition(getContentSize() / 2.f);
 
-    addEventListener(Dismissed(alertID), [this] {
+    addEventListener(Dismissed(m_alertID), [this] {
         setVisible(false);
     });
 

@@ -464,23 +464,6 @@ bool MainEditorPauseLayer::init(LevelEditorLayer* layer) {
     return true;
 }
 
-class $classModify(UnloadedEditLevelLayer, EditLevelLayer) {
-
-    void modify() {
-        if (tinker::utils::mod::shouldLoadTinker()) return;
-
-        auto editBtn = static_cast<CCMenuItemSpriteExtra*>(getChildByIDRecursive("edit-button"));
-        if (!editBtn) return;
-
-        tinker::utils::hijackButton(editBtn, [] (std::function<void(CCObject* sender)> orig, CCObject* sender) {
-            createQuickPopup("Tinker Not Loaded!", "Tinker will not load with Multiplayer Edit enabled. I do not wish to recieve Tinker bug reports for issues caused by Multiplayer Edit, so I have chosen to make it not load.", "OK", nullptr, [orig, sender] (auto alert, bool selected) {
-                orig(sender);
-            });
-        });
-    }
-
-};
-
 $on_game(ModsLoaded) {
     if (!tinker::utils::mod::shouldLoadTinker()) return;
 
