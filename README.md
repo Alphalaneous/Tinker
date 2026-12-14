@@ -53,6 +53,11 @@ Cool people that helped with the making of this mod.
 
 ---
 
+### ​  StarryDawn72
+- <c-dddddd>Original Live Editor Background mod</c>
+
+---
+
 ### ​  TerminumGD
 - <c-dddddd>Idea for Hide IDs in the Edit Level screen</c>
 

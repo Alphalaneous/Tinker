@@ -4,6 +4,10 @@
 - <c-dddddd>Fixed Start Pos Switcher not properly resorting when a Start Pos is moved</c>
 - <c-dddddd>Fixed play from Start Pos button showing the wrong Start Pos in the live controls</c>
 - <c-dddddd>Start Pos Switcher will now automatically switch to switcher mode if you switch Start Positions during playtest. This can be changed in settings. You can still switch back the mode in the **Start Pos** tab in the **View** mode</c>
+- <c-dddddd>Hide IDs feature now hides IDs from Comment History, Level Info, and Level Cells</c>
+- <c-dddddd>Add default scroll multiplier to Scrollable Toolbar</c>
+- <c-dddddd>Increase default scroll speed of Scrollable Toolbar</c>
+- <c-dddddd>Add Live Background, Ground, and Middleground Triggers feature (Original mod from StarryDrawn72)</c>
 
 # 1.2.0-beta.18
 - <c-dddddd>BetterEdit edit tab alert visibility hotfix</c>

@@ -292,7 +292,7 @@
         "LiveBackgroundTriggers-enabled": {
             "type": "bool",
             "default": true,
-            "name": "Enable Live Background Triggers",
+            "name": "Enable Live Background, Ground, and Middleground Triggers",
             "description": "Preview background, ground, and middleground change triggers as you pan."
         },
 		"fixes-title": {
@@ -1109,6 +1109,14 @@
 			"type": "bool",
 			"default": true,
 			"name": "Enabled"
+		},
+		"ScrollableObjects-default-speed": {
+			"name": "Default Speed Multiplier",
+			"description": "How fast scrolling through the toolbar is.",
+			"type": "float",
+			"default": 1,
+			"min": 0.1,
+			"max": 25
 		},
 		"ScrollableObjects-speed-modifier-key": {
 			"name": "Speed Modifier Key",

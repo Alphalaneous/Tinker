@@ -12,39 +12,22 @@ bool hIDe::onSettingChanged(std::string_view key, const matjson::Value& value) {
 
 bool HDEditLevelLayer::init(GJGameLevel* level) {
     if (!EditLevelLayer::init(level)) return false;
-    
     auto fields = m_fields.self();
 
-    fields->m_label = typeinfo_cast<CCLabelBMFont*>(getChildByID("level-id-label"));
-    fields->m_replacementLabel = geode::Label::create("ID: Hidden (shift)", "goldFont.fnt");
-    fields->m_replacementLabel->validate();
+    fields->m_label = static_cast<CCLabelBMFont*>(getChildByID("level-id-label"));
 
-    if (std::string_view(fields->m_label->getString()) == "ID: na") {
-        fields->m_shouldSetVisibility = false;
+    auto menu = getChildByID("cvolton.betterinfo/level-id-menu");
+    if (menu) {
+        auto btn = menu->getChildByType<CCMenuItemSpriteExtra>();
+        fields->m_label = btn->getChildByType<CCLabelBMFont>();
+    }
+
+    if (!fields->m_label || (fields->m_label && std::string_view(fields->m_label->getString()) == "ID: na")) {
         return true;
     }
-    else {
-        if (auto menu = typeinfo_cast<CCMenu*>(getChildByID("cvolton.betterinfo/level-id-menu"))) {
-            CCMenuItemSpriteExtra* sprite = typeinfo_cast<CCMenuItemSpriteExtra*>(menu->getChildrenExt()[0]);
 
-            fields->m_label = typeinfo_cast<CCLabelBMFont*>(sprite->getChildrenExt()[0]);
-
-            fields->m_replacementLabel->setPosition(fields->m_label->getPosition());
-            fields->m_replacementLabel->setScale(fields->m_label->getScale());
-            fields->m_replacementLabel->setAnchorPoint(fields->m_label->getAnchorPoint());
-
-            sprite->addChild(fields->m_replacementLabel);
-        }
-        else {
-            fields->m_replacementLabel->setPosition(fields->m_label->getPosition());
-            fields->m_replacementLabel->setScale(fields->m_label->getScale());
-            fields->m_replacementLabel->setAnchorPoint(fields->m_label->getAnchorPoint());
-
-            addChild(fields->m_replacementLabel);
-        }
-
-        fields->m_label->setVisible(false);
-    }
+    fields->m_origText = fields->m_label->getString();
+    fields->m_label->setString("ID: ---------");
 
     schedule(schedule_selector(HDEditLevelLayer::checkShift));
 
@@ -53,10 +36,123 @@ bool HDEditLevelLayer::init(GJGameLevel* level) {
 
 void HDEditLevelLayer::setIDVisible(bool visible) {
     auto fields = m_fields.self();
-    fields->m_label->setVisible(visible);
-    fields->m_replacementLabel->setVisible(!visible);
+    if (fields->m_visible == visible) return;
+    fields->m_visible = visible;
+
+    std::string str = visible ? fields->m_origText : "ID: ---------";
+    fields->m_label->setString(str.c_str());
 }
 
 void HDEditLevelLayer::checkShift(float dt) {
+    setIDVisible(CCKeyboardDispatcher::get()->getShiftKeyPressed());
+}
+
+void HDLevelCell::loadFromLevel(GJGameLevel* level) {
+    LevelCell::loadFromLevel(level);
+    if (level->m_accountID != GJAccountManager::get()->m_accountID) return;
+    if (level->m_stars > 0) return;
+
+    auto fields = m_fields.self();
+
+    fields->m_label = typeinfo_cast<CCLabelBMFont*>(m_mainLayer->getChildByID("cvolton.betterinfo/level-id-label"));
+    if (!fields->m_label) return;
+
+    fields->m_origText = fields->m_label->getString();
+    fields->m_label->setString("#---------");
+    
+    schedule(schedule_selector(HDLevelCell::checkShift));
+}
+
+void HDLevelCell::setIDVisible(bool visible) {
+    auto fields = m_fields.self();
+    if (fields->m_visible == visible) return;
+    fields->m_visible = visible;
+
+    std::string str = visible ? fields->m_origText : "#---------";
+    fields->m_label->setString(str.c_str());
+}
+
+void HDLevelCell::checkShift(float dt) {
+    setIDVisible(CCKeyboardDispatcher::get()->getShiftKeyPressed());
+}
+
+bool HDInfoLayer::init(GJGameLevel* level, GJUserScore* user, GJLevelList* list, GJEditorSoundConfig* sounds) {
+    if (!InfoLayer::init(level, user, list, sounds)) return false;
+
+    if (!level) return true;
+    if (level->m_accountID != GJAccountManager::get()->m_accountID) return true;
+    if (level->m_stars > 0) return true;
+
+    auto fields = m_fields.self();
+
+    auto menu = m_mainLayer->getChildByID("id-menu");
+    if (!menu) return true;
+
+    auto btn = menu->getChildByType<CCMenuItemSpriteExtra>();
+    if (!btn) return true;
+
+    fields->m_label = btn->getChildByType<CCLabelBMFont>();
+    if (!fields->m_label) return true;
+
+    fields->m_origText = fields->m_label->getString();
+    fields->m_label->setString("ID: ---------");
+
+    schedule(schedule_selector(HDInfoLayer::checkShift));
+
+    return true;
+}
+
+void HDInfoLayer::setIDVisible(bool visible) {
+    auto fields = m_fields.self();
+    if (fields->m_visible == visible) return;
+    fields->m_visible = visible;
+
+    std::string str = visible ? fields->m_origText : "ID: ---------";
+    fields->m_label->setString(str.c_str());
+}
+
+void HDInfoLayer::checkShift(float dt) {
+    setIDVisible(CCKeyboardDispatcher::get()->getShiftKeyPressed());
+}
+
+void HDCommentCell::loadFromComment(GJComment* comment) {
+    CommentCell::loadFromComment(comment);
+
+    if (!comment) return;
+    if (comment->m_accountID != GJAccountManager::get()->m_accountID) return;
+
+    auto saved = GameLevelManager::get()->getSavedLevel(comment->m_levelID);
+    if (!saved || (saved && saved->m_accountID != GJAccountManager::get()->m_accountID || saved->m_stars > 0)) return;
+
+    auto fields = m_fields.self();
+    auto mainMenu = m_mainLayer->getChildByID("main-menu");
+    if (!mainMenu) return;
+
+    auto btn = static_cast<CCMenuItemSpriteExtra*>(mainMenu->getChildByID("level-id-button"));
+    if (!btn) return;
+
+    fields->m_labelButtonSpr = typeinfo_cast<ButtonSprite*>(btn->getNormalImage());
+    if (!fields->m_labelButtonSpr) return;
+
+    fields->m_origText = fields->m_labelButtonSpr->m_label->getString();
+    fields->m_labelButtonSpr->setString("---------");
+    btn->setContentSize(fields->m_labelButtonSpr->getScaledContentSize());
+    fields->m_labelButtonSpr->setPosition(fields->m_labelButtonSpr->getScaledContentSize() / 2.f);
+
+    schedule(schedule_selector(HDCommentCell::checkShift));
+}
+
+void HDCommentCell::setIDVisible(bool visible) {
+    auto fields = m_fields.self();
+    if (fields->m_visible == visible) return;
+    fields->m_visible = visible;
+
+    std::string str = visible ? fields->m_origText : "---------";
+    fields->m_labelButtonSpr->setString(str.c_str());
+    fields->m_labelButtonSpr->getParent()->setContentSize(fields->m_labelButtonSpr->getScaledContentSize());
+    fields->m_labelButtonSpr->setPosition(fields->m_labelButtonSpr->getScaledContentSize() / 2.f);
+}
+
+void HDCommentCell::checkShift(float dt) {
     setIDVisible(CCKeyboardDispatcher::get()->getShiftKeyPressed());
 }

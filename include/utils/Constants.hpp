@@ -7,9 +7,6 @@
 namespace tinker::constants {
 
 constexpr float ToolbarHeight = 92.f;
-constexpr int NumOfBackgrounds = 59;
-constexpr int NumOfGrounds = 22;
-constexpr int NumOfMiddlegrounds = 4;
 
 namespace color_channels {
     

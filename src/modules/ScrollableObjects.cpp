@@ -222,10 +222,11 @@ bool ScrollableObjects::tryScroll(float y) {
 
     bool invertScroll = ScrollableObjects::getSetting<bool, "invert-scroll">();
     float multiplier = m_speedModifierHeld ? getSetting<float, "speed-modifier">() : 1;
+    float defaultMultiplier = getSetting<float, "default-speed">();
 
     // only allow scroll to propagate through the editor, not itself
     scrollFields->m_scrollLayer->setVerticalScrollWheel(true);
-    scrollFields->m_scrollLayer->scrollWheel(y * multiplier * (invertScroll ? -1 : 1), 0.f);
+    scrollFields->m_scrollLayer->scrollWheel((y * 2) * defaultMultiplier * multiplier * (invertScroll ? -1 : 1), 0.f);
     scrollFields->m_scrollLayer->setVerticalScrollWheel(false);
 
     return true;
