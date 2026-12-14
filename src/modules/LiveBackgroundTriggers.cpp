@@ -31,11 +31,13 @@ bool LBTLevelEditorLayer::activateTriggerEffect(EffectGameObject* object, float 
     auto ret = LevelEditorLayer::activateTriggerEffect(object, currentTime, playTime, boundTime, active);
     using namespace tinker::constants::objects;
 
+    auto liveBG = LiveBackgroundTriggers::get();
+    if (!liveBG || !object) return ret;
+
     if (object->m_isGroupDisabled) return true;
     if (m_hasHighDetail && object->m_isHighDetail) return true;
     if (object->m_isTouchTriggered && !object->hasBeenActivated()) return true;
 
-    auto liveBG = LiveBackgroundTriggers::get();
 
     switch (object->m_objectID) {
         case ChangeBackgroundTrigger: {
@@ -58,6 +60,10 @@ bool LBTLevelEditorLayer::activateTriggerEffect(EffectGameObject* object, float 
 
 void LBTLevelEditorLayer::updateGameObjects() {
     auto liveBG = LiveBackgroundTriggers::get();
+    if (!liveBG) {
+        LevelEditorLayer::updateGameObjects();
+        return;
+    }
 
     liveBG->m_lastBackgroundID = m_levelSettings->m_backgroundIndex;
     liveBG->m_lastGroundID = m_levelSettings->m_groundIndex;
@@ -90,7 +96,7 @@ void LBTLevelEditorLayer::addSpecial(GameObject* object) {
     LevelEditorLayer::addSpecial(object);
     using namespace tinker::constants::objects;
 
-    if (object->m_objectID == ChangeBackgroundTrigger || object->m_objectID == ChangeGroundTrigger || object->m_objectID == ChangeMiddlegroundTrigger) {        
+    if (object && (object->m_objectID == ChangeBackgroundTrigger || object->m_objectID == ChangeGroundTrigger || object->m_objectID == ChangeMiddlegroundTrigger)) {        
         object->m_isSpawnOrderTrigger = true;
         m_spawnOrderObjects->addObject(object);
         m_spawnOrderObjectsChanged = true;
