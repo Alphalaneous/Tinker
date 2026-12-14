@@ -293,7 +293,8 @@
             "type": "bool",
             "default": true,
             "name": "Enable Live Background, Ground, and Middleground Triggers",
-            "description": "Preview background, ground, and middleground change triggers as you pan."
+            "description": "Preview background, ground, and middleground change triggers as you pan.",
+			"platforms": ["win", "mac", "android"]
         },
 		"fixes-title": {
 			"type": "title",

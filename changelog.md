@@ -1,6 +1,7 @@
 # 1.2.0-beta.20
 - <c-dddddd>Fix the "No Thanks" button not making the BetterEdit alert disappear immediately, and instead require you to switch tabs</c>
 - <c-dddddd>Fix a crash when editing multiple text objects</c>
+- <c-dddddd>Temporarily remove Live Background, Ground, and Middleground Triggers feature from iOS</c>
 
 # 1.2.0-beta.19
 - <c-dddddd>Improve temporary alert visbility and dismissal</c>

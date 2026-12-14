@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef GEODE_IS_IOS
+
 #include "module/Module.hpp"
 #include <Geode/modify/LevelEditorLayer.hpp>
 
@@ -19,3 +21,5 @@ class $modify(LBTLevelEditorLayer, LevelEditorLayer) {
 
     void addSpecial(GameObject* object);
 };
+
+#endif

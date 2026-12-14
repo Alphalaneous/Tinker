@@ -1,3 +1,5 @@
+#ifndef GEODE_IS_IOS
+
 #include "modules/LiveBackgroundTriggers.hpp"
 #include "utils/Constants.hpp"
 
@@ -94,3 +96,5 @@ void LBTLevelEditorLayer::addSpecial(GameObject* object) {
         m_spawnOrderObjectsChanged = true;
     }
 }
+
+#endif
