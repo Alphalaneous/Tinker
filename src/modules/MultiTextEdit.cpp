@@ -84,8 +84,9 @@ void MTECustomizeObjectLayer::textChanged(CCTextInputNode* node) {
         for (auto object : CCArrayExt<TextGameObject*>(m_targetObjects)) {
             object->updateTextObject(fields->m_text, false);
         }
+        return;
     }
-    return CustomizeObjectLayer::textChanged(node);
+    CustomizeObjectLayer::textChanged(node);
 }
 
 void MTECustomizeObjectLayer::onClose(CCObject* sender) {

@@ -8,10 +8,10 @@ bool FixTextObjectBounds::onToggled(bool state) {
 }
 
 void FTOBTextGameObject::fixBounds() {
-    /*if (ReferenceImage::isEnabled()) {
+    if (ReferenceImage::isEnabled()) {
         auto ref = static_cast<RITextGameObject*>(static_cast<TextGameObject*>(this));
         if (ref->isReferenceImage()) return;
-    }*/
+    }
     
     m_width = getContentWidth();
     m_height = getContentHeight();
