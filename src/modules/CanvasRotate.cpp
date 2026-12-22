@@ -164,6 +164,9 @@ void CanvasRotate::handlePinch() {
     auto delta = angle - m_lastPinchAngle;
     m_lastPinchAngle = angle;
 
+    log::info("p1: {}", p1);
+    log::info("p2: {}", p2);
+
     log::info("diff: {}", diff);
     log::info("angle: {}", angle);
     log::info("delta: {}", delta);
