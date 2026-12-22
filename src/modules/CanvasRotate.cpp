@@ -152,9 +152,13 @@ void CanvasRotate::onEditor() {
 
 void CanvasRotate::handlePinch() {
     if (!getSetting<bool, "pinch-to-rotate">()) return;
-
     auto editor = getEditor();
-    auto diff = editor->m_unkPoint308 - editor->m_unkPoint300;
+    auto worldMid = CCDirector::get()->getWinSize() / 2.f;
+
+    auto p1 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint300, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
+    auto p2 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint308, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
+
+    auto diff = p2 - p1;
     auto angle = std::atan2(diff.y, diff.x);
     auto delta = angle - m_lastPinchAngle;
     m_lastPinchAngle = angle;
