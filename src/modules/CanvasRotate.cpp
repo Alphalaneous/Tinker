@@ -2,7 +2,6 @@
 #include <alphalaneous.alphas-ui-pack/Utils.hpp>
 #include <alphalaneous.editortab_api/API.hpp>
 #include <alphalaneous.editor-touch-api/API.hpp>
-#include "Geode/loader/Log.hpp"
 #include "modules/Gizmos/Gizmos.hpp"
 #include "modules/StatusBar.hpp"
 #include "modules/JoystickNavigation.hpp"
@@ -131,9 +130,8 @@ void CanvasRotate::onEditor() {
 
     addEventListener("start-touch", alpha::editor_touch::TouchBegin(), [this, editor] (alpha::editor_touch::TouchAction& ret, Touch* touch) {
         ret = touchBegan(touch);
-        if (touch->getID() == editor->m_unk2fc) {
-            startPinch();
-        }
+
+        startPinch(touch);
     });
 
     addEventListener("move-touch", alpha::editor_touch::TouchMoved(), [this] (Touch* touch) {
@@ -153,42 +151,38 @@ void CanvasRotate::onEditor() {
     }
 }
 
-void CanvasRotate::startPinch() {
+void CanvasRotate::startPinch(alpha::dispatcher::Touch* touch) {
     if (!getSetting<bool, "pinch-to-rotate">()) return;
-
     auto editor = getEditor();
     auto worldMid = CCDirector::get()->getWinSize() / 2.f;
 
-    auto p1 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint300, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
-    auto p2 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint308, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
+    auto point = tinker::utils::ui::rotatePointAroundPivot(touch->getLocation(), worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
 
-    auto diff = p2 - p1;
-    m_lastPinchAngle = std::atan2(diff.y, diff.x);
+    if (touch->getID() == editor->m_touchID) {
+        m_pinchPos1 = point;
+    }
+    else if (touch->getID() == editor->m_unk2fc) {
+        m_pinchPos2 = point;
+    }
+
+    if (!editor->m_unk31c) return;
+
+    auto diff = m_pinchPos2 - m_pinchPos1;
+    m_lastPinchAngle = std::remainder(std::atan2(diff.y, diff.x), M_PI);
 }
 
-void CanvasRotate::handlePinch() {
+void CanvasRotate::handlePinch(alpha::dispatcher::Touch* touch) {
     if (!getSetting<bool, "pinch-to-rotate">()) return;
 
     auto editor = getEditor();
-    auto worldMid = CCDirector::get()->getWinSize() / 2.f;
+    if (!editor->m_unk31c) return;
 
-    auto p1 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint300, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
-    auto p2 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint308, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
-
-    auto distance = std::max(p1.getDistance(p2), 0.01f);
+    auto distance = std::max(m_pinchPos1.getDistance(m_pinchPos2), 0.01f);
     if (std::abs(distance) < editor->m_unk314) return;
 
-    auto diff = p2 - p1;
+    auto diff = m_pinchPos2 - m_pinchPos1;
     auto angle = std::atan2(diff.y, diff.x);
-    auto delta = angle - m_lastPinchAngle;
-
-    while (delta > M_PI) {
-        delta -= 2.f * M_PI;
-    }
-
-    while (delta < -M_PI) {
-        delta += 2.f * M_PI;
-    }
+    auto delta = std::remainder(angle - m_lastPinchAngle, M_PI);
 
     m_lastPinchAngle = angle;
 

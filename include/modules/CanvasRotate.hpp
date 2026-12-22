@@ -1,10 +1,10 @@
 #pragma once
 
-#include "alphalaneous.alphas-ui-pack/touch/Touch.hpp"
 #include "module/Module.hpp"
 #include <Geode/modify/EditorUI.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
 #include <Geode/modify/CCTextInputNode.hpp>
+#include <alphalaneous.alphas-ui-pack/touch/Touch.hpp>
 
 namespace tinker::ui {
     class RotationNode;
@@ -23,6 +23,8 @@ class $module(CanvasRotate) {
     float m_smoothedCameraAngle = 0.f;
 
     cocos2d::CCPoint m_lastPos{};
+    cocos2d::CCPoint m_pinchPos1{};
+    cocos2d::CCPoint m_pinchPos2{};
 
     float m_lastPinchAngle = 0.f;
 
@@ -35,8 +37,8 @@ class $module(CanvasRotate) {
     void touchMoved(alpha::dispatcher::Touch* touch);
     void touchEnded(alpha::dispatcher::Touch* touch);
 
-    void startPinch();
-    void handlePinch();
+    void startPinch(alpha::dispatcher::Touch* touch);
+    void handlePinch(alpha::dispatcher::Touch* touch);
     void updateCanvasRotation(float deltaAngle);
 
     bool isAlignKeyDown();
