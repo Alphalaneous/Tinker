@@ -209,7 +209,9 @@ bool SearchField::init() {
     }); 
 
     m_searchInput->setFocusCallback([this] (geode::TextInput::FocusState state) {
-        m_inputFocused = state == geode::TextInput::FocusState::Focused;
+        runAction(CallFuncExt::create([this, state] {
+            m_inputFocused = state == geode::TextInput::FocusState::Focused;
+        }));
     });
 
     m_searchBG = geode::NineSlice::create("GJ_square02.png");
