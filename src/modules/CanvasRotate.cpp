@@ -131,7 +131,7 @@ void CanvasRotate::onEditor() {
     addEventListener("start-touch", alpha::editor_touch::TouchBegin(), [this, editor] (alpha::editor_touch::TouchAction& ret, Touch* touch) {
         ret = touchBegan(touch);
 
-        startPinch(touch);
+        startPinch(touch->getOriginalTouch());
     });
 
     addEventListener("move-touch", alpha::editor_touch::TouchMoved(), [this] (Touch* touch) {
