@@ -156,7 +156,7 @@ void CanvasRotate::startPinch(cocos2d::CCTouch* touch) {
     auto editor = getEditor();
     auto worldMid = CCDirector::get()->getWinSize() / 2.f;
 
-    auto point = tinker::utils::ui::rotatePointAroundPivot(touch->getLocation(), worldMid, editor->m_editorLayer->m_gameState.m_cameraAngle);
+    auto point = tinker::utils::ui::rotatePointAroundPivot(touch->getLocation(), worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
 
     if (touch->getID() == editor->m_touchID) {
         m_pinchPos1 = point;
@@ -176,7 +176,7 @@ void CanvasRotate::handlePinch(cocos2d::CCTouch* touch) {
     auto editor = getEditor();
     auto worldMid = CCDirector::get()->getWinSize() / 2.f;
 
-    auto point = tinker::utils::ui::rotatePointAroundPivot(touch->getLocation(), worldMid, editor->m_editorLayer->m_gameState.m_cameraAngle);
+    auto point = tinker::utils::ui::rotatePointAroundPivot(touch->getLocation(), worldMid, -m_lastPinchAngle);
 
     if (touch->getID() == editor->m_touchID) {
         m_pinchPos1 = point;
