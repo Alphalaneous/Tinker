@@ -104,7 +104,7 @@ bool InputEditorUI::init(LevelEditorLayer* editorLayer) {
         updateZoom(zoom, mid);
 
         if (CanvasRotate::isEnabled()) {
-            CanvasRotate::get()->handlePinch();
+            CanvasRotate::get()->handlePinch(touch);
         }
 
         return ListenerResult::Stop;
