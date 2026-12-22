@@ -168,7 +168,7 @@ void CanvasRotate::startPinch(cocos2d::CCTouch* touch) {
     if (editor->m_touchID == -1 || editor->m_unk2fc == -1) return;
 
     auto diff = m_pinchPos2 - m_pinchPos1;
-    m_lastPinchAngle = std::remainder(std::atan2(diff.y, diff.x), M_PI);
+    m_lastPinchAngle = std::remainder(std::atan2(diff.y, diff.x) - editor->m_editorLayer->m_gameState.m_cameraAngle, M_PI);
 }
 
 void CanvasRotate::handlePinch(cocos2d::CCTouch* touch) {
@@ -176,7 +176,7 @@ void CanvasRotate::handlePinch(cocos2d::CCTouch* touch) {
     auto editor = getEditor();
     auto worldMid = CCDirector::get()->getWinSize() / 2.f;
 
-    auto point = tinker::utils::ui::rotatePointAroundPivot(touch->getLocation(), worldMid, -m_lastPinchAngle);
+    auto point = tinker::utils::ui::rotatePointAroundPivot(touch->getLocation(), worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
 
     if (touch->getID() == editor->m_touchID) {
         m_pinchPos1 = point;
@@ -189,7 +189,7 @@ void CanvasRotate::handlePinch(cocos2d::CCTouch* touch) {
     
     auto diff = m_pinchPos2 - m_pinchPos1;
     auto angle = std::atan2(diff.y, diff.x);
-    auto delta = std::remainder(angle - m_lastPinchAngle, M_PI);
+    auto delta = std::remainder(angle - m_lastPinchAngle - editor->m_editorLayer->m_gameState.m_cameraAngle, M_PI);
 
     m_lastPinchAngle = angle;
 
