@@ -153,6 +153,26 @@ void CanvasRotate::onEditor() {
     }
 }
 
+void CanvasRotate::handlePinch() {
+    if (!getSetting<bool, "pinch-to-rotate">()) return;
+
+    auto editor = getEditor();
+    auto diff = editor->m_unkPoint308 - editor->m_unkPoint300;
+    auto angle = std::atan2(diff.y, diff.x);
+    auto delta = angle - m_lastPinchAngle;
+    m_lastPinchAngle = angle;
+
+    while (delta > M_PI) {
+        delta -= 2.f * M_PI;
+    }
+
+    while (delta < -M_PI) {
+        delta += 2.f * M_PI;
+    }
+
+    updateCanvasRotation(CC_RADIANS_TO_DEGREES(delta));
+}
+
 bool CanvasRotate::touchBegan(alpha::dispatcher::Touch* touch) {
     auto editor = getEditorLayer();
     if (!CanvasRotate::getSetting<bool, "use-modifier">()) return false;

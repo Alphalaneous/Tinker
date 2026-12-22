@@ -83,6 +83,9 @@ bool InputEditorUI::init(LevelEditorLayer* editorLayer) {
             if (distance <= 1.f || std::abs(distance - m_unk310) < m_unk314) {
                 constrainGameLayerPosition(-100.f, -100.f);
                 updateSlider();
+                if (CanvasRotate::isEnabled()) {
+                    CanvasRotate::get()->handlePinch();
+                }
                 return ListenerResult::Stop;
             }
 
@@ -101,25 +104,7 @@ bool InputEditorUI::init(LevelEditorLayer* editorLayer) {
         updateZoom(zoom, mid);
 
         if (CanvasRotate::isEnabled()) {
-            auto canvasRotate = CanvasRotate::get();
-            if (!m_unk31d || !canvasRotate->getSetting<bool, "pinch-to-rotate">()) {
-                return ListenerResult::Stop;
-            }
-
-            auto diff = m_unkPoint308 - m_unkPoint300;
-            auto angle = std::atan2(diff.y, diff.x);
-            auto delta = angle - canvasRotate->m_lastPinchAngle;
-            canvasRotate->m_lastPinchAngle = angle;
-
-            while (delta > M_PI) {
-                delta -= 2.f * M_PI;
-            }
-
-            while (delta < -M_PI) {
-                delta += 2.f * M_PI;
-            }
-
-            canvasRotate->updateCanvasRotation(CC_RADIANS_TO_DEGREES(delta));
+            CanvasRotate::get()->handlePinch();
         }
 
         return ListenerResult::Stop;

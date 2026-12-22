@@ -35,6 +35,7 @@ class $module(CanvasRotate) {
     void touchMoved(alpha::dispatcher::Touch* touch);
     void touchEnded(alpha::dispatcher::Touch* touch);
 
+    void handlePinch();
     void updateCanvasRotation(float deltaAngle);
 
     bool isAlignKeyDown();
