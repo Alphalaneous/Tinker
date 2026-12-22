@@ -162,10 +162,6 @@ void CanvasRotate::handlePinch() {
     if (diff.getLengthSq() < 1.f) return;
 
     auto angle = std::atan2(diff.y, diff.x);
-
-    angle = std::fmod(angle, M_PI);
-    if (angle < 0.f) angle += M_PI;
-
     auto delta = std::remainder(angle - m_lastPinchAngle, M_PI);
 
     m_lastPinchAngle = angle;
