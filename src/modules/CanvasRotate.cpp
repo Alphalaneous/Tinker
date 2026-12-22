@@ -151,7 +151,7 @@ void CanvasRotate::onEditor() {
     }
 }
 
-void CanvasRotate::startPinch(alpha::dispatcher::Touch* touch) {
+void CanvasRotate::startPinch(cocos2d::CCTouch* touch) {
     if (!getSetting<bool, "pinch-to-rotate">()) return;
     auto editor = getEditor();
     auto worldMid = CCDirector::get()->getWinSize() / 2.f;
@@ -171,7 +171,7 @@ void CanvasRotate::startPinch(alpha::dispatcher::Touch* touch) {
     m_lastPinchAngle = std::remainder(std::atan2(diff.y, diff.x), M_PI);
 }
 
-void CanvasRotate::handlePinch(alpha::dispatcher::Touch* touch) {
+void CanvasRotate::handlePinch(cocos2d::CCTouch* touch) {
     if (!getSetting<bool, "pinch-to-rotate">()) return;
 
     auto editor = getEditor();

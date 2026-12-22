@@ -84,7 +84,7 @@ bool InputEditorUI::init(LevelEditorLayer* editorLayer) {
                 constrainGameLayerPosition(-100.f, -100.f);
                 updateSlider();
                 if (CanvasRotate::isEnabled()) {
-                    CanvasRotate::get()->handlePinch();
+                    CanvasRotate::get()->handlePinch(touch);
                 }
                 return ListenerResult::Stop;
             }
