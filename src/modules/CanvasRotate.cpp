@@ -151,7 +151,7 @@ void CanvasRotate::onEditor() {
         }
 
         updateCanvasRotation(CC_RADIANS_TO_DEGREES(delta));
-    }, 1);
+    });
 
     addEventListener("start-touch", alpha::editor_touch::TouchBegin(), [this] (alpha::editor_touch::TouchAction& ret, Touch* touch) {
         ret = touchBegan(touch);
