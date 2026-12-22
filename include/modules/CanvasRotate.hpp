@@ -29,6 +29,8 @@ class $module(CanvasRotate) {
     float m_startingAngle = 0.f;
     float m_lastPinchAngle = 0.f;
 
+    bool m_isFirstPinch = false;
+
     void onEditor();
     void setupStatus();
     bool isLassoActive();
