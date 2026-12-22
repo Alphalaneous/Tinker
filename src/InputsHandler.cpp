@@ -2,6 +2,7 @@
 #include "Events.hpp"
 #include "alphalaneous.alphas-ui-pack/Utils.hpp"
 #include "modules/BetterSelect.hpp"
+#include "modules/CanvasRotate.hpp"
 #include "modules/ScrollableObjects.hpp"
 #include "modules/Gizmos/Gizmos.hpp"
 #include <alphalaneous.alphas_geode_utils/ObjectModify.hpp>
@@ -98,6 +99,28 @@ bool InputEditorUI::init(LevelEditorLayer* editorLayer) {
         if (std::abs(zoom - 1.f) <= 0.02f) zoom = 1.f;
 
         updateZoom(zoom, mid);
+
+        if (CanvasRotate::isEnabled()) {
+            auto canvasRotate = CanvasRotate::get();
+            if (!m_unk31d || !canvasRotate->getSetting<bool, "pinch-to-rotate">()) {
+                return ListenerResult::Stop;
+            }
+
+            auto diff = m_unkPoint308 - m_unkPoint300;
+            auto angle = std::atan2(diff.y, diff.x);
+            auto delta = angle - canvasRotate->m_lastPinchAngle;
+            canvasRotate->m_lastPinchAngle = angle;
+
+            while (delta > M_PI) {
+                delta -= 2.f * M_PI;
+            }
+
+            while (delta < -M_PI) {
+                delta += 2.f * M_PI;
+            }
+
+            canvasRotate->updateCanvasRotation(CC_RADIANS_TO_DEGREES(delta));
+        }
 
         return ListenerResult::Stop;
     }, -1);

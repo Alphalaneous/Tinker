@@ -12,8 +12,6 @@ using namespace geode::prelude;
 
 using namespace tinker::ui;
 
-// todo readd pinch to rotate
-
 bool CanvasRotate::onToggled(bool state) {
     auto editor = getEditor();
     auto editorLayer = getEditorLayer();
@@ -128,29 +126,6 @@ void CanvasRotate::onEditor() {
         m_rotation = editor->m_gameState.m_cameraAngle;
 
         EditorRotationEvent().send(m_rotation);
-    });
-
-    addEventListener("pinch-to-rotate", alpha::editor_touch::events::MovePinchGesture(), [this, editor] (cocos2d::CCTouch*& touch) {
-        log::info("m_unk31d: {}", editor->m_unk31d);
-        log::info("m_unkPoint308: {}", editor->m_unkPoint308);
-        log::info("m_unkPoint300: {}", editor->m_unkPoint300);
-        
-        if (!editor->m_unk31d || !getSetting<bool, "pinch-to-rotate">()) return; 
-
-        auto diff = editor->m_unkPoint308 - editor->m_unkPoint300;
-        auto angle = std::atan2(diff.y, diff.x);
-        auto delta = angle - m_lastPinchAngle;
-        m_lastPinchAngle = angle;
-
-        while (delta > M_PI) {
-            delta -= 2.f * M_PI;
-        }
-
-        while (delta < -M_PI) {
-            delta += 2.f * M_PI;
-        }
-
-        updateCanvasRotation(CC_RADIANS_TO_DEGREES(delta));
     });
 
     addEventListener("start-touch", alpha::editor_touch::TouchBegin(), [this] (alpha::editor_touch::TouchAction& ret, Touch* touch) {
