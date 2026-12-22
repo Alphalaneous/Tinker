@@ -2,6 +2,7 @@
 #include <alphalaneous.alphas-ui-pack/Utils.hpp>
 #include <alphalaneous.editortab_api/API.hpp>
 #include <alphalaneous.editor-touch-api/API.hpp>
+#include "Geode/loader/Log.hpp"
 #include "modules/Gizmos/Gizmos.hpp"
 #include "modules/StatusBar.hpp"
 #include "modules/JoystickNavigation.hpp"
@@ -162,6 +163,10 @@ void CanvasRotate::handlePinch() {
     auto angle = std::atan2(diff.y, diff.x);
     auto delta = angle - m_lastPinchAngle;
     m_lastPinchAngle = angle;
+
+    log::info("diff: {}", diff);
+    log::info("angle: {}", angle);
+    log::info("delta: {}", delta);
 
     while (delta > M_PI) {
         delta -= 2.f * M_PI;
