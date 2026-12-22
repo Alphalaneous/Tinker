@@ -596,8 +596,7 @@
 			"default": false,
 			"name": "Pinch to Rotate",
 			"description": "Allow pinching and rotating 2 fingers to rotate the editor.",
-			"platforms": ["android", "ios"],
-			"enable-if": "pinch-to-zoom"
+			"platforms": ["android", "ios"]
 		},
 		"CanvasRotate-align-modifier": {
 			"name": "Rotate Align Modifier",
