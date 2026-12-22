@@ -24,6 +24,8 @@ class $module(CanvasRotate) {
 
     cocos2d::CCPoint m_lastPos{};
 
+    float m_lastPinchAngle = 0.f;
+
     void onEditor();
     void setupStatus();
     bool isLassoActive();

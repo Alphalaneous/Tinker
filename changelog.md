@@ -10,6 +10,7 @@
 - <c-dddddd>Remove Android32 support due to the platform having too many issues that I cannot fix</c>
 - <c-dddddd>Fix Object Search keyboard offset being broken</c>
 - <c-dddddd>Object Search can now be toggled live, as well as the settings can be changed live</c>
+- <c-dddddd>Pinch to Rotate once again works on mobile</c>
 
 # 1.2.0-beta.21
 - <c-dddddd>Fix rotation grabber being reset when moving the selection</c>

@@ -2,7 +2,6 @@
 #include <alphalaneous.alphas-ui-pack/Utils.hpp>
 #include <alphalaneous.editortab_api/API.hpp>
 #include <alphalaneous.editor-touch-api/API.hpp>
-#include "InputsHandler.hpp"
 #include "modules/Gizmos/Gizmos.hpp"
 #include "modules/StatusBar.hpp"
 #include "modules/JoystickNavigation.hpp"
@@ -39,6 +38,7 @@ bool CanvasRotate::onToggled(bool state) {
         removeEventListener("status-bar-created");
         removeEventListener("align-keybind");
         removeEventListener("reset-keybind");
+        removeEventListener("pinch-to-rotate");
         removeEventListener("start-touch");
         removeEventListener("move-touch");
         removeEventListener("end-touch");
@@ -130,6 +130,30 @@ void CanvasRotate::onEditor() {
         EditorRotationEvent().send(m_rotation);
     });
 
+    addEventListener("pinch-to-rotate", alpha::editor_touch::events::MovePinchGesture(), [this, editor] (cocos2d::CCTouch*& touch) {
+        if (!editor->m_unk31c || !getSetting<bool, "pinch-to-rotate">()) return; 
+
+        float distance = editor->m_unkPoint300.getDistance(editor->m_unkPoint308);
+        if (distance <= 1.f || std::abs(distance - editor->m_unk310) < editor->m_unk314) {
+            return;
+        }
+
+        auto diff = editor->m_unkPoint308 - editor->m_unkPoint300;
+        auto angle = std::atan2(diff.y, diff.x);
+        auto delta = angle - m_lastPinchAngle;
+        m_lastPinchAngle = angle;
+
+        while (delta > M_PI) {
+            delta -= 2.f * M_PI;
+        }
+
+        while (delta < -M_PI) {
+            delta += 2.f * M_PI;
+        }
+
+        updateCanvasRotation(CC_RADIANS_TO_DEGREES(delta));
+    }, 1);
+
     addEventListener("start-touch", alpha::editor_touch::TouchBegin(), [this] (alpha::editor_touch::TouchAction& ret, Touch* touch) {
         ret = touchBegan(touch);
     });
@@ -140,10 +164,14 @@ void CanvasRotate::onEditor() {
 
     addEventListener("end-touch", alpha::editor_touch::TouchEnded(), [this] (Touch* touch) {
         touchEnded(touch);
+
+        m_lastPinchAngle = 0.f;
     });
 
     addEventListener("cancel-touch", alpha::editor_touch::TouchCancelled(), [this] (Touch* touch) {
         touchEnded(touch);
+
+        m_lastPinchAngle = 0.f;
     });
 
     if (::StatusBar::get()) {
