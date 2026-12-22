@@ -51,7 +51,6 @@ protected:
     geode::Ref<geode::NineSlice> m_tabBG = nullptr;
 
     float m_yPosition = 0.f;
-    bool m_lockClose = false;
     bool m_inputFocused = false;
     bool m_tabOffset = false;
 };

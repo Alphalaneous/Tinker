@@ -227,14 +227,12 @@ bool SearchField::init() {
     setScale(0.6f);
 
     m_clearButton = geode::Button::createWithSpriteFrameName("GJ_longBtn07_001.png", [this] (auto sender) {
-        m_lockClose = true;
         m_searchInput->setString("", true);
         m_searchInput->focus();
     });
     m_clearButton->setID("clear-button"_spr);
 
     m_clearButton->setSelectCallback([this] (auto sender) {
-        m_lockClose = true;
         m_searchInput->focus();
     });
 
@@ -319,8 +317,6 @@ void SearchField::offsetTab(bool offset) {
         EditorUI::get()->addChild(m_tabBG);
     }
     else {
-        if (m_lockClose) return;
-
         float toolbarOffset = 0.f;
         if (::StatusBar::isEnabled()) {
             toolbarOffset = ::StatusBar::get()->m_toolbarOffset;
