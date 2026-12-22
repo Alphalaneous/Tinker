@@ -130,7 +130,7 @@ void CanvasRotate::onEditor() {
     });
 
     addEventListener("start-touch", alpha::editor_touch::TouchBegin(), [this] (alpha::editor_touch::TouchAction& ret, Touch* touch) {
-        m_lastPinchAngle = 0.f;
+        startPinch();
         ret = touchBegan(touch);
     });
 
@@ -151,7 +151,25 @@ void CanvasRotate::onEditor() {
     }
 }
 
-// todo FIX THIS BS
+void CanvasRotate::startPinch() {
+    if (!getSetting<bool, "pinch-to-rotate">()) return;
+
+    auto editor = getEditor();
+    auto worldMid = CCDirector::get()->getWinSize() / 2.f;
+
+    auto p1 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint300, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
+    auto p2 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint308, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
+
+    auto diff = p2 - p1;
+
+    if (diff.getLengthSq() < 1.f) return;
+
+    auto angle = std::atan2(diff.y, diff.x);
+    auto delta = std::remainder(angle - m_lastPinchAngle, M_PI);
+
+    m_lastPinchAngle = angle;
+}
+
 void CanvasRotate::handlePinch() {
     if (!getSetting<bool, "pinch-to-rotate">()) return;
 
@@ -172,7 +190,6 @@ void CanvasRotate::handlePinch() {
 
     updateCanvasRotation(CC_RADIANS_TO_DEGREES(delta));
 }
-
 
 bool CanvasRotate::touchBegan(alpha::dispatcher::Touch* touch) {
     auto editor = getEditorLayer();
