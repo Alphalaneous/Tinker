@@ -131,12 +131,7 @@ void CanvasRotate::onEditor() {
     });
 
     addEventListener("pinch-to-rotate", alpha::editor_touch::events::MovePinchGesture(), [this, editor] (cocos2d::CCTouch*& touch) {
-        if (!editor->m_unk31c || !getSetting<bool, "pinch-to-rotate">()) return; 
-
-        float distance = editor->m_unkPoint300.getDistance(editor->m_unkPoint308);
-        if (distance <= 1.f || std::abs(distance - editor->m_unk310) < editor->m_unk314) {
-            return;
-        }
+        if (!editor->m_unk31c || !editor->m_unk31d || !getSetting<bool, "pinch-to-rotate">()) return; 
 
         auto diff = editor->m_unkPoint308 - editor->m_unkPoint300;
         auto angle = std::atan2(diff.y, diff.x);
