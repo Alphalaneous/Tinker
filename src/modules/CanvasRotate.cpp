@@ -163,9 +163,10 @@ void CanvasRotate::handlePinch() {
 
     auto angle = std::atan2(diff.y, diff.x);
 
-    angle -= CC_DEGREES_TO_RADIANS(editor->m_editorLayer->m_gameState.m_cameraAngle);
+    angle = std::fmod(angle, M_PI);
+    if (angle < 0.f) angle += M_PI;
 
-    auto delta = std::remainder(angle - m_lastPinchAngle, 2.f * M_PI);
+    auto delta = std::remainder(angle - m_lastPinchAngle, M_PI);
 
     m_lastPinchAngle = angle;
 
