@@ -151,36 +151,27 @@ void CanvasRotate::onEditor() {
     }
 }
 
+// todo FIX THIS BS
 void CanvasRotate::handlePinch() {
     if (!getSetting<bool, "pinch-to-rotate">()) return;
-    auto editor = getEditor();
-    auto worldMid = CCDirector::get()->getWinSize() / 2.f;
 
-    auto p1 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint300, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
-    auto p2 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint308, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
+    auto editor = getEditor();
 
     auto diff = editor->m_unkPoint308 - editor->m_unkPoint300;
+
+    if (diff.getLengthSq() < 1.f) return;
+
     auto angle = std::atan2(diff.y, diff.x);
-    auto delta = angle - m_lastPinchAngle;
+
+    angle -= CC_DEGREES_TO_RADIANS(editor->m_editorLayer->m_gameState.m_cameraAngle);
+
+    auto delta = std::remainder(angle - m_lastPinchAngle, 2.f * M_PI);
+
     m_lastPinchAngle = angle;
-
-    log::info("m_unkPoint300: {}", editor->m_unkPoint300);
-    log::info("m_unkPoint308: {}", editor->m_unkPoint308);
-
-    log::info("diff: {}", diff);
-    log::info("angle: {}", angle);
-    log::info("delta: {}", delta);
-
-    while (delta > M_PI) {
-        delta -= 2.f * M_PI;
-    }
-
-    while (delta < -M_PI) {
-        delta += 2.f * M_PI;
-    }
 
     updateCanvasRotation(CC_RADIANS_TO_DEGREES(delta));
 }
+
 
 bool CanvasRotate::touchBegan(alpha::dispatcher::Touch* touch) {
     auto editor = getEditorLayer();
