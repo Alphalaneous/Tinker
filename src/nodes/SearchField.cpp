@@ -1,4 +1,5 @@
 #include "nodes/SearchField.hpp"
+#include "Geode/loader/Log.hpp"
 #include "modules/StatusBar.hpp"
 #include "modules/UIScaling.hpp"
 #include <alphalaneous.alphas-ui-pack/Utils.hpp>
@@ -205,6 +206,7 @@ bool SearchField::init() {
     });
 
     m_searchInput->setKeyboardOffsetCallback([this] (float offset) {
+        log::info("offset: {}", offset);
         m_yPosition = offset;
     }); 
 
