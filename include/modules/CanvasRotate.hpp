@@ -26,6 +26,7 @@ class $module(CanvasRotate) {
     cocos2d::CCPoint m_pinchPos1{};
     cocos2d::CCPoint m_pinchPos2{};
 
+    float m_startingAngle = 0.f;
     float m_lastPinchAngle = 0.f;
 
     void onEditor();
