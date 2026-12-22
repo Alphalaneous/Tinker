@@ -163,9 +163,6 @@ void CanvasRotate::startPinch() {
     auto p2 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint308, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
 
     auto diff = p2 - p1;
-
-    if (diff.getLengthSq() < 1.f) return;
-
     m_lastPinchAngle = std::atan2(diff.y, diff.x);
 }
 
@@ -178,10 +175,10 @@ void CanvasRotate::handlePinch() {
     auto p1 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint300, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
     auto p2 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint308, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
 
+    auto distance = std::max(p1.getDistance(p2), 0.01f);
+    if (std::abs(distance) < editor->m_unk314) return;
+
     auto diff = p2 - p1;
-
-    if (diff.getLengthSq() < 1.f) return;
-
     auto angle = std::atan2(diff.y, diff.x);
     auto delta = angle - m_lastPinchAngle;
 
