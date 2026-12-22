@@ -643,13 +643,18 @@ void StartPosSwitcher::onEditor() {
         m_liveStartPosContainer->setVisible(editorLayer->m_playbackMode == PlaybackMode::Playing && !m_startPosObjects.empty());
     });
 
+    float toolbarScale = UIScaling::getToolbarScale();
+    auto size = alpha::editor_tabs::EditorTab::getAvailableSize();
+    size.width /= toolbarScale;
+
+    node->setContentSize(size);
+    node->setScale(toolbarScale);
+    if (StatusBar::isEnabled()) {
+        node->setPositionY(StatusBar::get()->m_toolbarOffset);
+    }
+
     float y = 20.f * UIScaling::getScale();
 
-    m_tab->getNode()->setScale(UIScaling::getToolbarScale());
-    if (StatusBar::isEnabled()) {
-        m_tab->getNode()->setPositionY(StatusBar::get()->m_toolbarOffset);
-    }
-    
     m_liveStartPosContainer->setScale(UIScaling::getScale());
     m_liveStartPosContainer->setPositionY(y);
 

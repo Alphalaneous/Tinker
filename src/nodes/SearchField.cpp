@@ -1,12 +1,11 @@
 #include "nodes/SearchField.hpp"
-#include "Geode/ui/TextInput.hpp"
 #include "modules/StatusBar.hpp"
+#include "modules/UIScaling.hpp"
 #include <alphalaneous.alphas-ui-pack/Utils.hpp>
 //#include <smjs.object-collab/object_collab_optional.hpp>
 #define FTS_FUZZY_MATCH_IMPLEMENTATION
 #include <Geode/external/fts/fts_fuzzy_match.h>
 #include "utils/String.hpp"
-#include "utils/UI.hpp"
 #include "modules/ObjectSearch.hpp"
 #include "modules/ScrollableObjects.hpp"
 #include "misc/ObjectNames.hpp"
@@ -15,15 +14,10 @@ using namespace geode::prelude;
 
 namespace tinker::ui {
 
-SearchField::~SearchField() {
-    m_searchBG->removeAllChildren();
-}
-
-Result<SearchField::ItemInformation> SearchField::infoForID(unsigned int id) {
-    auto fields = m_editorUI->m_fields.self();
-
-    auto iter = fields->m_items.find(id);
-    if (iter == fields->m_items.end()) return geode::Err("item not found");
+Result<SearchField::ItemInformation&> SearchField::infoForID(unsigned int id) {
+    auto objectSearch = ObjectSearch::get();
+    auto iter = objectSearch->m_items.find(id);
+    if (iter == objectSearch->m_items.end()) return geode::Err("item not found");
 
     return geode::Ok(iter->second);
 }
@@ -51,14 +45,14 @@ ZStringView SearchField::nameForInfo(ItemInformation& item) {
 }
 
 CCArray* SearchField::generateItemArrayForSearch(const std::string& search) {
-    auto fields = m_editorUI->m_fields.self();
-    auto arr = CCArray::createWithCapacity(fields->m_orderedItems.size());
+    auto objectSearch = ObjectSearch::get();
+    auto arr = CCArray::createWithCapacity(objectSearch->m_orderedItems.size());
 
     auto lower = geode::utils::string::toLower(search);
     geode::utils::string::trimIP(lower);
 
     if (lower.empty()) {
-        for (const auto& item : fields->m_orderedItems) {
+        for (const auto& item : objectSearch->m_orderedItems) {
             if (!item->item) continue;
             arr->addObject(item->item);
         }
@@ -66,9 +60,9 @@ CCArray* SearchField::generateItemArrayForSearch(const std::string& search) {
     }
 
     if (lower.starts_with("id:")) {
-        std::vector<std::string> parts = tinker::utils::string::split(lower, ":");
+        auto parts = tinker::utils::string::split(lower, ":");
         if (parts.size() == 2) {
-            Result<int> numRes = numFromString<int>(geode::utils::string::trim(parts[1]));
+            auto numRes = numFromString<int>(geode::utils::string::trim(parts[1]));
             if (numRes.isOk()) {
                 int id = numRes.unwrap();
 
@@ -90,11 +84,10 @@ CCArray* SearchField::generateItemArrayForSearch(const std::string& search) {
         }
     }
     else if (lower.starts_with("exact:")) {
-        auto& items = static_cast<OSEditorUI*>(ObjectSearch::get()->getEditor())->m_fields->m_items;
-        std::vector<std::string> parts = tinker::utils::string::split(lower, ":", 2);
+        auto parts = tinker::utils::string::split(lower, ":", 2);
         if (parts.size() == 2) {
-            for (auto& [k, v] : items) {
-                std::string lowerV = geode::utils::string::toLower(nameForInfo(v));
+            for (auto& [k, v] : objectSearch->m_items) {
+                auto lowerV = geode::utils::string::toLower(nameForInfo(v));
                 if (lowerV == geode::utils::string::trim(parts[1])) {
                     auto info = infoForID(k);
                     if (info) arr->addObject(info.unwrap().item);
@@ -112,9 +105,8 @@ CCArray* SearchField::generateItemArrayForSearch(const std::string& search) {
         std::vector<NameScore> nameScores{};
 
         auto queryWords = geode::utils::string::split(lower, " ");
-        auto& items = static_cast<OSEditorUI*>(ObjectSearch::get()->getEditor())->m_fields->m_items;
 
-        for (auto& [k, v] : items) {
+        for (auto& [k, v] : objectSearch->m_items) {
             auto nameWords = geode::utils::string::split(geode::utils::string::toLower(nameForInfo(v)), " ");
 
             int totalScore = 0;
@@ -181,9 +173,9 @@ CCArray* SearchField::generateItemArrayForSearch(const std::string& search) {
     return arr;
 }
 
-SearchField* SearchField::create(OSEditorUI* editorUI) {
+SearchField* SearchField::create() {
     auto ret = new SearchField();
-    if (ret->init(editorUI)) {
+    if (ret->init()) {
         ret->autorelease();
         return ret;
     }
@@ -191,9 +183,10 @@ SearchField* SearchField::create(OSEditorUI* editorUI) {
     return nullptr;
 }
 
-bool SearchField::init(OSEditorUI* editorUI) {
+bool SearchField::init() {
     if (!CCNode::init()) return false;
-    m_editorUI = editorUI;
+
+    auto objectSearch = ObjectSearch::get();
 
     setAnchorPoint({0.5f, 0.f});
     setContentSize({300.f, 45.f});
@@ -202,67 +195,21 @@ bool SearchField::init(OSEditorUI* editorUI) {
     m_searchInput->setCommonFilter(CommonFilter::Any);
     m_searchInput->setPosition({6.f + m_searchInput->getContentWidth() / 2.f, getContentHeight() / 2.f});
     m_searchInput->setID("search-input"_spr);
-    m_searchInput->setCallback([this] (const std::string& str) {
-        m_searchInput->runAction(CallFuncExt::create([this, str] {
-            auto arr = generateItemArrayForSearch(str);
+    m_searchInput->setCallback([this, objectSearch] (const std::string& str) {
+        auto arr = generateItemArrayForSearch(str);
 
-            auto cols = GameManager::get()->getIntGameVariable(GameVar::EditorButtonsPerRow);
-            auto rows = GameManager::get()->getIntGameVariable(GameVar::EditorButtonRows);
+        auto cols = GameManager::get()->getIntGameVariable(GameVar::EditorButtonsPerRow);
+        auto rows = GameManager::get()->getIntGameVariable(GameVar::EditorButtonRows);
 
-            auto fields = m_editorUI->m_fields.self();
-
-            fields->m_searchBar->loadFromItems(arr, cols, rows, false);
-
-            float toolbarOffset = 0.f;
-            if (::StatusBar::isEnabled()) {
-                toolbarOffset = ::StatusBar::get()->m_toolbarOffset;
-            }
-            auto tab = m_editorUI->m_fields->m_searchBar;
-            tab->setPositionY(toolbarOffset);
-
-            #ifdef GEODE_IS_MOBILE
-            auto winSize = CCDirector::get()->getWinSize();
-
-            tab->setPositionY(winSize.height - tab->getScaledContentHeight() - 10.f);
-            #endif
-        }));
+        objectSearch->m_searchBar->loadFromItems(arr, cols, rows, false);
     });
 
-    #ifdef GEODE_IS_MOBILE
     m_searchInput->setKeyboardOffsetCallback([this] (float offset) {
-        m_yOffset = std::max(offset, tinker::utils::ui::getToolbarHeight(false) + 15.f);
-    
-        runAction(CallFuncExt::create([this] {
-            setupTabOffset();
-        }));
+        m_yPosition = offset;
     }); 
-    #endif
 
     m_searchInput->setFocusCallback([this] (geode::TextInput::FocusState state) {
-        if (state == geode::TextInput::FocusState::Focused) {
-            #ifdef GEODE_IS_MOBILE
-            m_inputFocused = true;
-
-            runAction(CallFuncExt::create([this] {
-                setupTabOffset();
-            }));
-
-            m_lockClose = true;
-            runAction(CallFuncExt::create([this] {
-                m_lockClose = false;
-            }));
-            #endif
-        }
-        else {
-            #ifdef GEODE_IS_MOBILE
-            runAction(CallFuncExt::create([this] {
-                if (!m_lockClose) {
-                    onClosed();
-                }
-                m_lockClose = false;
-            }));
-            #endif
-        }
+        m_inputFocused = state == geode::TextInput::FocusState::Focused;
     });
 
     m_searchBG = geode::NineSlice::create("GJ_square02.png");
@@ -286,9 +233,6 @@ bool SearchField::init(OSEditorUI* editorUI) {
     m_clearButton->setSelectCallback([this] (auto sender) {
         m_lockClose = true;
         m_searchInput->focus();
-        #ifdef GEODE_IS_MOBILE
-        setupTabOffset();
-        #endif
     });
 
     m_clearButton->setPosition({getContentWidth() - 6.f - m_clearButton->getContentWidth() / 2.f, getContentHeight() / 2.f});
@@ -313,11 +257,28 @@ void SearchField::focus() {
 void SearchField::onEnter() {
     CCNode::onEnter();
     CCTouchDispatcher::get()->addTargetedDelegate(this, -120, true);
+    scheduleUpdate();
 }
 
 void SearchField::onExit() {
     CCNode::onExit();
     CCTouchDispatcher::get()->removeDelegate(this);
+    unscheduleUpdate();
+}
+
+void SearchField::update(float dt) {
+    float yPos = 0.f;
+
+    if (auto node = EditorUI::get()->getChildByID("build-tabs-menu")) {
+        yPos = node->boundingBox().getMaxY() + 5.f * UIScaling::getToolbarScale();
+    }
+
+    if (m_inputFocused) {
+        yPos = std::max(m_yPosition, yPos);
+    }
+
+    setPositionY(yPos);
+    offsetTab(m_inputFocused && m_yPosition > 0.f);
 }
 
 bool SearchField::touchBegan(Touch* touch) {
@@ -326,56 +287,45 @@ bool SearchField::touchBegan(Touch* touch) {
     return true;
 }
 
-void SearchField::onClosed() {
-    m_inputFocused = false;
+void SearchField::offsetTab(bool offset) {
+    if (m_tabOffset == offset) return;
+    m_tabOffset = offset;
 
-    float buildTabHeight = 0.f;
-    float scale = 1.f;
-    if (auto node = m_editorUI->getChildByID("build-tabs-menu")) {
-        buildTabHeight = node->getScaledContentHeight();
-        scale = node->getScale();
-    }
-
-    setPosition({m_editorUI->getContentWidth() / 2, tinker::utils::ui::getToolbarHeight(false) + 5.f * scale + buildTabHeight});
-
-    auto tab = m_editorUI->m_fields->m_searchBar;
-
-    float toolbarOffset = 0.f;
-    if (::StatusBar::isEnabled()) {
-        toolbarOffset = ::StatusBar::get()->m_toolbarOffset;
-    }
-
-    tab->setPositionY(toolbarOffset);
-    m_tabBG->removeFromParent();
-
-    tab->setZOrder(10);
-}
-
-void SearchField::setupTabOffset() {
-    auto winSize = CCDirector::get()->getWinSize();
-    auto tab = m_editorUI->m_fields->m_searchBar;
-
-    #ifdef GEODE_IS_ANDROID
-        m_yOffset = winSize.height - tab->getScaledContentHeight() - 20.f - getScaledContentHeight();
-    #endif
-
-    setPositionY(m_yOffset);
-
-    float heightOffset = 2.f;
-    if (ScrollableObjects::isEnabled()) {
-        heightOffset = ScrollableObjects::getSetting<float, "y-offset">();
-    }
-
-    tab->setPositionY(winSize.height - tab->getScaledContentHeight() - 10.f);
+    auto tab = ObjectSearch::get()->m_searchBar;
     
-    m_tabBG->setContentSize(tab->getScaledContentSize() + CCSize{0.f, 10.f - heightOffset * tab->getScale() + 2.f});
-    m_tabBG->setPosition(tab->getPosition() + CCPoint{0.f, tab->getScaledContentHeight() / 2.f});
-    tab->setZOrder(20);
-    m_tabBG->setZOrder(19);
+    if (offset) {
+        auto winSize = CCDirector::get()->getWinSize();
 
-    m_tabBG->removeFromParent();
+        float heightOffset = 2.f;
+        if (ScrollableObjects::isEnabled()) {
+            heightOffset = ScrollableObjects::getSetting<float, "y-offset">();
+        }
 
-    m_editorUI->addChild(m_tabBG);
+        tab->setPositionY(winSize.height - tab->getScaledContentHeight() - 10.f);
+        
+        m_tabBG->setContentSize(tab->getScaledContentSize() + CCSize{0.f, 10.f - heightOffset * tab->getScale() + 2.f});
+        m_tabBG->setPosition(tab->getPosition() + CCPoint{0.f, tab->getScaledContentHeight() / 2.f});
+        tab->setZOrder(20);
+        m_tabBG->setZOrder(19);
+
+        m_tabBG->removeFromParent();
+
+        EditorUI::get()->addChild(m_tabBG);
+    }
+    else {
+        if (m_lockClose) return;
+
+        float toolbarOffset = 0.f;
+        if (::StatusBar::isEnabled()) {
+            toolbarOffset = ::StatusBar::get()->m_toolbarOffset;
+        }
+
+        tab->setPositionY(toolbarOffset);
+
+        m_tabBG->removeFromParent();
+
+        tab->setZOrder(10);
+    }
 }
 
 }

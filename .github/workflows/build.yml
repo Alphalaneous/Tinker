@@ -13,7 +13,6 @@ jobs:
         - target: macm1
         - target: macintel
         - target: ios
-        - target: android32
         - target: android64
 
     name: Build ${{ matrix.config.target }}

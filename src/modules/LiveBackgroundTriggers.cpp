@@ -23,6 +23,16 @@ bool LiveBackgroundTriggers::onToggled(bool state) {
         editor->swapBackground(editor->m_levelSettings->m_backgroundIndex);
         editor->swapGround(editor->m_levelSettings->m_groundIndex);
         editor->swapMiddleground(editor->m_levelSettings->m_middleGroundIndex);
+
+        if (editor->m_groundLayer) {
+            editor->m_groundLayer->scaleGround(editor->m_objectLayer->getScale());
+        }
+        if (editor->m_groundLayer2) {
+            editor->m_groundLayer2->scaleGround(editor->m_objectLayer->getScale());
+        }
+        if (editor->m_middleground) {
+            editor->m_middleground->scaleGround(editor->m_objectLayer->getScale());
+        }
     }
     return true;
 }
@@ -66,7 +76,7 @@ void LBTLevelEditorLayer::updateGameObjects() {
     }
 
     liveBG->m_lastBackgroundID = m_levelSettings->m_backgroundIndex;
-    liveBG->m_lastGroundID = m_levelSettings->m_groundIndex;
+    liveBG->m_lastGroundID = std::max(m_levelSettings->m_groundIndex, 1);
     liveBG->m_lastMiddlegroundID = m_levelSettings->m_middleGroundIndex;
 
     LevelEditorLayer::updateGameObjects();
@@ -89,6 +99,16 @@ void LBTLevelEditorLayer::updateGameObjects() {
     if (liveBG->m_lastMiddlegroundID != m_gameState.m_middleground) {
         gameManager->m_loadedMG = 0;
         swapMiddleground(liveBG->m_lastMiddlegroundID);
+    }
+
+    if (m_groundLayer) {
+        m_groundLayer->scaleGround(m_objectLayer->getScale());
+    }
+    if (m_groundLayer2) {
+        m_groundLayer2->scaleGround(m_objectLayer->getScale());
+    }
+    if (m_middleground) {
+        m_middleground->scaleGround(m_objectLayer->getScale());
     }
 }
 

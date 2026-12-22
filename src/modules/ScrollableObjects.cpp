@@ -2,10 +2,9 @@
 #include "MainHooks.hpp"
 #include <alphalaneous.editortab_api/API.hpp>
 #include <alphalaneous.alphas_geode_utils/ObjectModify.hpp>
-//#include <razoom.object_groups/ObjectFoundEvent.hpp>
+#include <razoom.object_groups/ObjectFoundEvent.hpp>
 #include "modules/UIScaling.hpp"
 #include "utils/Mod.hpp"
-#include "utils/UI.hpp"
 
 using namespace geode::prelude;
 
@@ -136,8 +135,7 @@ void ScrollableObjects::onEditor() {
         }
     }));
 
-
-    /*addEventListener("object-found-event", razoom::ObjectFoundEvent(), [] (auto cmi) {
+    addEventListener("object-found-event", razoom::ObjectFoundEvent(), [] (auto cmi) {
         auto menu = cmi->getParent();
         if (!menu) return;
         auto content = typeinfo_cast<alpha::ui::ScrollContent*>(menu->getParent());
@@ -150,7 +148,7 @@ void ScrollableObjects::onEditor() {
         if (!scrollLayer) return;
 
         scrollLayer->setScrollX(nodePos.x - scrollLayer->getContentWidth() / 2, true);
-    });*/
+    });
 
     addEventListener("tab-loaded", alpha::editor_tabs::Tab::TabLoadedEvent(), [this] (alpha::editor_tabs::Tab* tab, alpha::editor_tabs::EditorTab* node) {        
         auto bar = static_cast<SOEditButtonBar*>(static_cast<EditButtonBar*>(node));
@@ -230,6 +228,35 @@ bool ScrollableObjects::tryScroll(float y) {
     scrollFields->m_scrollLayer->setVerticalScrollWheel(false);
 
     return true;
+}
+
+bool ScrollableObjects::canHover() {
+    auto editorUI = EditorUI::get();
+    if (!editorUI) return false;
+
+    auto mode = alpha::editor_tabs::getCurrentModeID();
+    auto tab = alpha::editor_tabs::getCurrentTabID();
+
+    if (mode == alpha::editor_tabs::Edit && tab == "edit") {
+        return false;
+    }
+    if (mode == alpha::editor_tabs::Delete && tab == "delete") {
+        return false;
+    }
+    if (mode == alpha::editor_tabs::View && tab == "start-pos-switcher"_spr) {
+        return false;
+    }
+
+    auto currentTab = alpha::editor_tabs::getCurrentTab();
+    if (!currentTab) return false;
+    
+    auto node = static_cast<SOEditButtonBar*>(static_cast<EditButtonBar*>(currentTab->getNode()));
+    if (!node) return false;
+    
+    auto scrollFields = node->m_fields.self();
+    if (!scrollFields->m_scrollLayer) return false;
+    
+    return alpha::utils::isPointInsideNode(scrollFields->m_scrollLayer, getMousePos());
 }
 
 bool SOEditorUI::init(LevelEditorLayer* editorLayer) {
@@ -619,61 +646,6 @@ GameSettingsLayer* SOGameSettingsLayer::create(GJBaseGameLayer* p0, int p1) {
 
     return ret;
 }
-
-class $nodeModify(SOGroup, Group) {
-
-    // to kinda match Object Groups implementation
-    float getTabScale() {
-        auto editor = EditorUI::get();
-        auto pixelBar = editor->getChildByID("pixel-tab-bar");
-        if (!pixelBar) return 0.8f;
-
-        auto soBar = modify_cast<SOEditButtonBar*>(pixelBar);
-        auto menu = soBar->m_fields->m_objectsMenu;
-        if (!menu) return 0.8f;
-
-        return pixelBar->getScale() * menu->getScale();
-    }
-
-    void modify() {
-        if (!ScrollableObjects::isEnabled()) return;
-        if (getID() != "RaZooM") return;
-        auto objectGroups = Loader::get()->getLoadedMod("razoom.object_groups");
-        if (objectGroups && objectGroups->getVersion() >= VersionInfo{2, 2, 0}) return;
-
-        addOnEnterCallback([this] {
-            if (!getParent()) return;
-
-            if (auto node = exact_cast<CCNode*>(getParent())) {
-                setScale(1.f);
-                if (auto node = EditorUI::get()->getChildByID("razoom.object_groups/pinned-groups")) {
-                    node->setScale(getTabScale());
-                }
-                return;
-            }
-
-            runAction(CallFuncExt::create([this] {
-                auto menu = typeinfo_cast<CCMenu*>(getParent());
-                if (!menu) return;
-                
-                CCNode* parent = menu;
-                while (parent && !typeinfo_cast<EditButtonBar*>(parent)) {
-                    parent = parent->getParent();
-                }
-
-                auto worldPos = menu->convertToWorldSpace(getPosition());
-
-                removeFromParentAndCleanup(false);
-                auto nodePos = parent->convertToNodeSpace(worldPos);
-                setPosition(nodePos);
-                setScale(menu->getScale());
-                setZOrder(30);
-
-                parent->addChild(this);
-            }));
-        });
-    }
-};
 
 class $nodeModify(SOMoveGroup, MoveGroup) {
 

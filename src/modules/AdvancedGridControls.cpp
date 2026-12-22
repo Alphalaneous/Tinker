@@ -786,8 +786,14 @@ GameObject* AGCEditorUI::onCreateObject(int id) {
     auto ret = EditorUI::onCreateObject(id);
     
     if (ret) {
+        int rot = static_cast<int>(std::round(m_editorLayer->m_gameState.m_cameraAngle));
+
         auto multX = AdvancedGridControls::get()->getGridMultiplierX();
         auto multY = AdvancedGridControls::get()->getGridMultiplierY();
+
+        if ((rot >= 45 && rot < 135) || (rot >= 225 && rot < 315)) {
+            std::swap(multX, multY);
+        }
 
         if (!hadSelected) {
             ret->updateCustomScaleX(ret->getScaleX() * multX);
@@ -921,7 +927,7 @@ void AGCEditorUI::updateGridNodeSize() {
 }
 
 cocos2d::CCPoint AGCGJTransformControl::snapToGrid(cocos2d::CCPoint position, bool anchor) {
-    auto space = anchor ? static_cast<CCNode*>(this) : m_mainNodeParent;
+    auto space = anchor ? this : m_mainNodeParent;
     auto ui = m_delegate->getUI();
     auto control = AdvancedGridControls::get();
 

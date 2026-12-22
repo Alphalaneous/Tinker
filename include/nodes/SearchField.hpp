@@ -10,13 +10,9 @@
 #include <Geode/binding/CCTextInputNode.hpp>
 #include <Geode/binding/CreateMenuItem.hpp>
 #include <Geode/cocos/base_nodes/CCNode.h>
-#include <Geode/binding/TextInputDelegate.hpp>
 #include <alphalaneous.alphas-ui-pack/API.hpp>
-#include <string>
 
 using namespace alpha::prelude;
-
-class OSEditorUI;
 
 namespace tinker::ui {
 
@@ -29,39 +25,35 @@ public:
         std::string name = "";
     };
     
-    ~SearchField();
-
-    static SearchField* create(OSEditorUI* editorUI);
+    static SearchField* create();
 
     void onEnter() override;
     void onExit() override;
-
-    void onClosed();
+    void update(float dt) override;
+    bool touchBegan(Touch* touch) override;
 
     void unfocus();
     void focus();
 
-    void setupTabOffset();
-
-    virtual bool touchBegan(Touch* touch) override;
+    void offsetTab(bool offset);
 
     geode::ZStringView nameForInfo(ItemInformation& item);
     cocos2d::CCArray* generateItemArrayForSearch(const std::string& search);
+
 protected:
+    bool init() override;
 
-    bool init(OSEditorUI* editorUI);
+    geode::Result<ItemInformation&> infoForID(unsigned int id);
 
-    geode::Result<ItemInformation> infoForID(unsigned int id);
-
-    OSEditorUI* m_editorUI = nullptr;
     geode::TextInput* m_searchInput = nullptr;
     geode::Ref<geode::NineSlice> m_searchBG = nullptr;
     geode::Button* m_clearButton = nullptr;
     geode::Ref<geode::NineSlice> m_tabBG = nullptr;
 
-    float m_yOffset = 0.f;
+    float m_yPosition = 0.f;
     bool m_lockClose = false;
     bool m_inputFocused = false;
+    bool m_tabOffset = false;
 };
 
 }

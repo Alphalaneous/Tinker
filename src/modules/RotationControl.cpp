@@ -15,6 +15,10 @@ bool RotationControl::onSettingChanged(std::string_view key, const matjson::Valu
         rotationControl->updateUI(state);
         return true;
     }
+    if (key == "show-controls") {
+        rotationControl->updateUI(state);
+        return true;
+    }
     if (key == "follow-ui-scale") {
         float controlScale = RotationControl::getSetting<float, "control-scale">();
 
@@ -68,6 +72,17 @@ void RotationControl::onEditor() {
     addEventListener(ObjectMovedEvent(), [editorUI, fields] {
         if (!editorUI->m_selectedObject && (editorUI->m_selectedObjects && editorUI->m_selectedObjects->count() == 0)) {
             editorUI->deactivateRotationXYControl();
+        }
+    });
+
+    addEventListener("show-controls-keybind", KeybindSettingPressedEvent(Mod::get(), "RotationControl-show-controls"), [this, editorUI, fields] (Keybind const& keybind, bool down, bool repeat, double timestamp) {
+        if (down && !repeat) {
+            if (fields->m_rotationXYControls->isVisible()) {
+                editorUI->deactivateRotationXYControl();
+            }
+            else {
+                editorUI->activateRotationXYControl();
+            }
         }
     });
 }

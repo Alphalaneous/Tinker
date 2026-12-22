@@ -281,7 +281,11 @@ bool InputEditorUI::scrollWheel(float y, float x) {
         return false;
     }
 
-    fields->m_startSwipe = m_editorLayer->m_objectLayer->convertToNodeSpace(m_swipeStart);
+    fields->m_swipeActive = m_swipeActive;
+    if (fields->m_swipeActive) {
+        fields->m_startSwipe = m_editorLayer->m_objectLayer->convertToNodeSpace(m_swipeStart);
+    }
+
     bool smooth = tinker::utils::settings::get<bool, "smooth-scroll-enabled">();
 
     if (CCKeyboardDispatcher::get()->getControlKeyPressed()) {
@@ -335,8 +339,7 @@ bool InputEditorUI::scrollWheel(float y, float x) {
                 updateZoom(zoom);
             }
 
-            m_swipeStart = m_editorLayer->m_objectLayer->convertToWorldSpace(fields->m_startSwipe);
-
+            correctSwipe();
             return true;
         }
     }
@@ -379,10 +382,25 @@ bool InputEditorUI::scrollWheel(float y, float x) {
         moveGamelayer(rotated);
         updateSlider();
 
-        m_swipeStart = m_editorLayer->m_objectLayer->convertToWorldSpace(fields->m_startSwipe);
+        correctSwipe();
     }
 
     return true;
+}
+
+void InputEditorUI::correctSwipe() {
+    auto fields = m_fields.self();
+    if (fields->m_swipeActive != m_swipeActive) {
+        fields->m_swipeActive = m_swipeActive;
+
+        if (fields->m_swipeActive) {
+            fields->m_startSwipe = m_editorLayer->m_objectLayer->convertToNodeSpace(m_swipeStart);
+        }
+    }
+
+    if (fields->m_swipeActive) {
+        m_swipeStart = m_editorLayer->m_objectLayer->convertToWorldSpace(fields->m_startSwipe);
+    }
 }
 
 void InputEditorUI::updatePanDecay(float dt) {
@@ -408,7 +426,7 @@ void InputEditorUI::updatePanDecay(float dt) {
     moveGamelayer(rotated);
     updateSlider();
 
-    m_swipeStart = m_editorLayer->m_objectLayer->convertToWorldSpace(fields->m_startSwipe);
+    correctSwipe();
 
     if (m_panVelocityX == 0.f && m_panVelocityY == 0.f) {
         unschedule(schedule_selector(EditorUI::updatePanDecay));
@@ -455,7 +473,7 @@ void InputEditorUI::updateZoomDecay(float dt) {
         updateZoom(zoom);
     }
 
-    m_swipeStart = m_editorLayer->m_objectLayer->convertToWorldSpace(fields->m_startSwipe);
+    correctSwipe();
 
     if (fields->m_zoomVelocity == 0.f) {
         unschedule(schedule_selector(InputEditorUI::updateZoomDecay));

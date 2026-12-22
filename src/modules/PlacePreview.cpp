@@ -179,8 +179,19 @@ void PlacePreviewNode::update(float dt) {
         if (AdvancedGridControls::isEnabled()) {
             auto control = AdvancedGridControls::get();
 
-            m_hoverObject->updateCustomScaleX(m_hoverObject->m_pixelScaleX * control->getGridMultiplierX());
-            m_hoverObject->updateCustomScaleY(m_hoverObject->m_pixelScaleY * control->getGridMultiplierY());
+            auto multX = control->getGridMultiplierX();
+            auto multY = control->getGridMultiplierY();
+
+            if (CanvasRotate::isEnabled()) {
+                int rot = static_cast<int>(std::round(editor->m_editorLayer->m_gameState.m_cameraAngle));
+
+                if ((rot >= 45 && rot < 135) || (rot >= 225 && rot < 315)) {
+                    std::swap(multX, multY);
+                }
+            }
+
+            m_hoverObject->updateCustomScaleX(m_hoverObject->m_pixelScaleX * multX);
+            m_hoverObject->updateCustomScaleY(m_hoverObject->m_pixelScaleY * multY);
         }
     }
 }
@@ -222,7 +233,7 @@ void PlacePreviewNode::hoverMoved(Hover* touch) {
 
     auto objectSpace = editor->m_editorLayer->m_objectLayer->convertToNodeSpace(mousePos);
 
-    showAtPos(objectSpace, mousePos);
+    showAtPos(objectSpace, pos);
 }
 
 void PlacePreviewNode::updateObjectColor() {

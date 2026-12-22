@@ -397,6 +397,9 @@ void TooltipHover::showTooltip(CreateMenuItem* item) {
         }
         else if (auto objectName = typeinfo_cast<CCString*>(item->getUserObject("razoom.object_groups/OG-name"))) {
             name = tinker::utils::string::capitalize(objectName->getCString());
+            #ifdef GEODE_IS_DESKTOP
+            return;
+            #endif
         }
     }
 

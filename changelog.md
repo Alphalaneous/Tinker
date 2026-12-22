@@ -1,3 +1,16 @@
+# 1.2.0
+- <c-dddddd>Fix showing tooltips when Object Groups is showing an object group on hover</c>
+- <c-dddddd>Object Search now works properly with Object Groups</c>
+- <c-dddddd>Fix Placement Preview not accounting for editor rotation for the toolbar check</c>
+- <c-dddddd>Advanced Grid Controls Scale to Grid now properly handles editor rotation</c>
+- <c-dddddd>Placement Preview with Advanced Grid Controls' Scale to Grid also now properly handles editor rotation</c>
+- <c-dddddd>Fix ground scale with Live Background Triggers enabled</c>
+- <c-dddddd>Fix ground not changing back to Ground 1 if no ground has been set with Live Background Triggers enabled</c>
+- <c-dddddd>Fix swipe not properly locking to view when scrolling</c>
+- <c-dddddd>Remove Android32 support due to the platform having too many issues that I cannot fix</c>
+- <c-dddddd>Fix Object Search keyboard offset being broken</c>
+- <c-dddddd>Object Search can now be toggled live, as well as the settings can be changed live</c>
+
 # 1.2.0-beta.21
 - <c-dddddd>Fix rotation grabber being reset when moving the selection</c>
 - <c-dddddd>Fix rotation pivot point updating during rotation, causing the object to move</c>

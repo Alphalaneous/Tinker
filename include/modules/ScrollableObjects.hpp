@@ -13,6 +13,7 @@ class $module(ScrollableObjects) {
 
     void onEditor();
     bool tryScroll(float y);
+    bool canHover();
     bool onToggled(bool state);
     bool onSettingChanged(std::string_view key, const matjson::Value& value);
 

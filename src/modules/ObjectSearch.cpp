@@ -1,120 +1,132 @@
 #include "modules/ObjectSearch.hpp"
-#include "alphalaneous.editortab_api/api/Tab.hpp"
-#include "alphalaneous.editortab_api/ui/EditorTab.hpp"
 #include "modules/LazyLoadedObjectButtons.hpp"
 #include "modules/LiveColors.hpp"
 #include <alphalaneous.alphas-ui-pack/API.hpp>
 #include <alphalaneous.editortab_api/API.hpp>
 //#include <smjs.object-collab/object_collab_optional.hpp>
 #include "modules/StatusBar.hpp"
+#include "modules/UIScaling.hpp"
 #include "third-party/ObjectIDDisplay.hpp"
-#include "utils/UI.hpp"
 
 using namespace geode::prelude;
 
 using namespace alpha::prelude;
 
-void ObjectSearch::onEditor() {
-    // rob never initializes these, it can cause bugs
-    for (auto control : getEditor()->m_customTabControls->asExt<CreateMenuItem>()) {
-        control->m_objectID = 0;
-        control->m_tabIndex = 13;
-    }
-
+bool ObjectSearch::onToggled(bool state) {
     auto editor = getEditor();
 
-    auto objectSearch = ObjectSearch::get();
-    auto fields = static_cast<OSEditorUI*>(editor)->m_fields.self();
+    if (state) {
+        onEditor();
+    }
+    else {
+        editor->unschedule(schedule_selector(OSEditorUI::setupNextTab));
 
-    fields->m_searchField = tinker::ui::SearchField::create(static_cast<OSEditorUI*>(editor));
-    fields->m_searchField->unfocus();
-    fields->m_searchField->setID("search-field"_spr);
-    fields->m_searchField->setVisible(false);
-    
-    editor->m_uiItems->addObject(fields->m_searchField);
+        editor->m_uiItems->removeObject(m_searchField);
 
-    fields->m_loadingContainer = CCNode::create();
-    fields->m_loadingContainer->setAnchorPoint({0.5f, 0.5f});
-    fields->m_loadingContainer->setContentSize({140.f, 35.f});
-    fields->m_loadingContainer->setID("loading-container"_spr);
+        m_searchField->unfocus();
+        m_searchField->removeFromParent();
+        m_searchTab->removeSelf();
 
-    fields->m_progressBar = ProgressBar::create(ProgressBar::Style::Solid);
-    fields->m_progressBar->setPosition({fields->m_loadingContainer->getContentWidth() / 2.f, 15.f});
-    fields->m_progressBar->setScale(0.4f);
-    fields->m_progressBar->setAnchorPoint({0.5f, 0.5f});
-    fields->m_progressBar->setID("loading-progress-bar"_spr);
+        m_items.clear();
+        m_orderedItems.clear();
 
-    fields->m_loadingContainer->addChild(fields->m_progressBar);
+        m_searchBar = nullptr;
+        m_searchTab = nullptr;
+        m_searchField = nullptr;
+        m_loadingContainer = nullptr;
+        m_progressBar = nullptr;
+        m_progressLabel = nullptr;
 
-    fields->m_progressLabel = geode::Label::create("Loading: 0%", "bigFont.fnt");
-    fields->m_progressLabel->setScale(0.35f);
-    fields->m_progressLabel->setPosition({fields->m_loadingContainer->getContentWidth() / 2.f, 30.f});
-    fields->m_progressLabel->setID("loading-progress-label"_spr);
+        m_initialLoaded = false;
+        m_loadedCMIs = false;
+        m_tabIndex = 0;
+        m_itemIndex = 0;
+        m_itemCount = 0;
+        m_itemProgress = 0;
 
-    fields->m_loadingContainer->addChild(fields->m_progressLabel);
+        removeEventListener("switch-tab");
+        removeEventListener("switch-tab-keybind");
+        removeEventListener("ui-scale");
+    }
 
+    return true;
+}
+
+bool ObjectSearch::onSettingChanged(std::string_view key, const matjson::Value& value) {
+    return true;
+}
+
+void ObjectSearch::onEditor() {
+    auto editor = getEditor();
     auto winSize = CCDirector::get()->getWinSize();
 
-    fields->m_searchBar = alpha::editor_tabs::EditorTab::create({});
-    fields->m_searchBar->m_hasCreateItems = true;
+    m_searchField = tinker::ui::SearchField::create();
+    m_searchField->unfocus();
+    m_searchField->setID("search-field"_spr);
+    m_searchField->setVisible(false);
+    m_searchField->setPositionX(winSize.width / 2.f);
+    
+    editor->m_uiItems->addObject(m_searchField);
 
-    fields->m_searchBar->addChild(fields->m_loadingContainer);
+    m_loadingContainer = CCNode::create();
+    m_loadingContainer->setAnchorPoint({0.5f, 0.5f});
+    m_loadingContainer->setContentSize({140.f, 35.f});
+    m_loadingContainer->setID("loading-container"_spr);
+
+    m_progressBar = ProgressBar::create(ProgressBar::Style::Solid);
+    m_progressBar->setPosition({m_loadingContainer->getContentWidth() / 2.f, 15.f});
+    m_progressBar->setScale(0.4f);
+    m_progressBar->setAnchorPoint({0.5f, 0.5f});
+    m_progressBar->setID("loading-progress-bar"_spr);
+
+    m_loadingContainer->addChild(m_progressBar);
+
+    m_progressLabel = geode::Label::create("Loading: 0%", "bigFont.fnt");
+    m_progressLabel->setScale(0.35f);
+    m_progressLabel->setPosition({m_loadingContainer->getContentWidth() / 2.f, 30.f});
+    m_progressLabel->setID("loading-progress-label"_spr);
+
+    m_loadingContainer->addChild(m_progressLabel);
+
+    m_searchBar = alpha::editor_tabs::EditorTab::create({}, 0, true);
+    m_searchBar->addChild(m_loadingContainer);
 
     auto buildMode = alpha::editor_tabs::getMode(alpha::editor_tabs::Build);
-    auto tab = buildMode->createTab("all-objects"_spr, fields->m_searchBar, CCSprite::create("search.png"_spr));
+    m_searchTab = buildMode->createTab("all-objects"_spr, m_searchBar, CCSprite::create("search.png"_spr), -1000);
 
-    fields->m_loadingContainer->addEventListener(alpha::editor_tabs::Tab::UpdateTabUIEvent(tab), [fields] (EditButtonBar* node) {
-        fields->m_loadingContainer->setPosition(node->getContentSize() / 2.f);
+    m_loadingContainer->addEventListener(alpha::editor_tabs::Tab::UpdateTabUIEvent(m_searchTab), [this] (EditButtonBar* node) {
+        m_loadingContainer->setPosition(node->getContentSize() / 2.f);
     });
 
+    addEventListener("switch-tab", alpha::editor_tabs::Tab::SwitchTabEvent(m_searchTab), [this, editor] (bool show) {
+        if (!m_searchField) return;
 
-    addEventListener(alpha::editor_tabs::Tab::SwitchTabEvent(tab), [this, fields, editor, tab] (bool show) {
-        if (!fields->m_searchField) return;
-
-        if (show && !fields->m_searchField->getParent()) {
+        if (show && !m_searchField->getParent()) {
             #ifndef GEODE_IS_MOBILE
-            if (fields->m_loadedCMIs) {
-                fields->m_searchField->focus();
+            if (m_loadedCMIs) {
+                m_searchField->focus();
             }
             #endif
-            editor->addChild(fields->m_searchField);
+            editor->addChild(m_searchField);
 
             if (LiveColors::isEnabled()) {
                 LiveColors::get()->showMenu(false);
             }
         }
         else {
-            fields->m_searchField->unfocus();
-            fields->m_searchField->removeFromParent();
-
-            #ifdef GEODE_IS_MOBILE
-            editor->runAction(CallFuncExt::create([fields] {
-                fields->m_searchField->onClosed();
-            }));
-            #endif
+            m_searchField->unfocus();
+            m_searchField->removeFromParent();
 
             if (LiveColors::isEnabled()) {
                 LiveColors::get()->showMenu(true);
             }
         }
-        if (show && !fields->m_initialLoaded) {
-            static_cast<OSEditorUI*>(editor)->loadTab();
+        if (show && !m_initialLoaded) {
+            loadTab();
         }
     });
-    
-    editor->runAction(CallFuncExt::create([this, fields, objectSearch, editor] {
-        float buildTabHeight = 0.f;
-        float scale = 1.f;
-        if (auto node = editor->getChildByID("build-tabs-menu")) {
-            buildTabHeight = node->getScaledContentHeight();
-            scale = node->getScale();
-        }
 
-        fields->m_searchField->setPosition({editor->getContentWidth() / 2.f, tinker::utils::ui::getToolbarHeight(false) + 5.f * scale + buildTabHeight});
-        fields->m_searchField->setScale(0.6f * scale);
-    }));
-
-    addEventListener(KeybindSettingPressedEvent(Mod::get(), "ObjectSearch-keybind"), [this, editor] (Keybind const& keybind, bool down, bool repeat, double timestamp) {
+    addEventListener("switch-tab-keybind", KeybindSettingPressedEvent(Mod::get(), "ObjectSearch-keybind"), [this, editor] (Keybind const& keybind, bool down, bool repeat, double timestamp) {
         if (!down || repeat) return;
         if (editor->m_editorLayer->m_playbackMode == PlaybackMode::Playing) return;
 
@@ -127,119 +139,99 @@ void ObjectSearch::onEditor() {
         mode->switchTab("all-objects"_spr);
     });
 
-    addEventListener(UIScaleUpdated(), [this, editor] (float scale, bool scaleToolbars) {
+    addEventListener("ui-scale", UIScaleUpdated(), [this, editor] (float scale, bool scaleToolbars) {
         auto winSize = CCDirector::get()->getWinSize();
 
-        auto editorUI = static_cast<OSEditorUI*>(editor);
-        auto searchField = editorUI->m_fields->m_searchField;
+        auto searchField = m_searchField;
 
         if (searchField) {
-            float buildTabHeight = 0.f;
-            if (auto node = editorUI->getChildByID("build-tabs-menu")) {
-                buildTabHeight = node->getScaledContentHeight();
-            }
-
-            float toolbarOffset = 0.f;
-            if (StatusBar::isEnabled()) {
-                toolbarOffset = StatusBar::get()->m_toolbarOffset;
-            }
-            
-            searchField->setPosition({winSize.width / 2.f, editorUI->m_toolbarHeight + 5.f * scale + buildTabHeight + toolbarOffset});
             searchField->setScale(0.6f * scale);
         }
     });
 
-    addEventListener(alpha::editor_tabs::AllTabsInitializedEvent(), [editor, fields] {
-        for (auto bar : editor->m_createButtonBars->asExt<EditButtonBar>()) {
-            fields->m_itemCount += bar->m_buttonArray->count();
-        }
-        fields->m_loadingContainer->setPosition(fields->m_searchBar->getContentSize() / 2.f);
-        editor->schedule(schedule_selector(OSEditorUI::setupNextTab));
-    });
+    for (const auto& tab : alpha::editor_tabs::getAllCreateObjects()) {
+        m_itemCount += tab.size();
+    }
+
+    float toolbarScale = UIScaling::getToolbarScale();
+    auto size = alpha::editor_tabs::EditorTab::getAvailableSize();
+    size.width /= toolbarScale;
+
+    m_searchField->setScale(0.6f * toolbarScale);
+    
+    m_searchBar->setContentSize(size);
+    m_searchBar->setScale(toolbarScale);
+    if (StatusBar::isEnabled()) {
+        m_searchBar->setPositionY(StatusBar::get()->m_toolbarOffset);
+    }
+
+    editor->schedule(schedule_selector(OSEditorUI::setupNextTab));
 }
 
-void OSEditorUI::loadTab() {
-    auto fields = m_fields.self();
-    if (!fields->m_loadedCMIs) return;
+void ObjectSearch::loadTab() {
+    if (!m_loadedCMIs) return;
 
-    auto arr = fields->m_searchField->generateItemArrayForSearch("");
+    auto arr = m_searchField->generateItemArrayForSearch("");
     
     auto cols = GameManager::get()->getIntGameVariable(GameVar::EditorButtonsPerRow);
     auto rows = GameManager::get()->getIntGameVariable(GameVar::EditorButtonRows);
 
-    fields->m_searchBar->loadFromItems(arr, cols, rows, false);
-    fields->m_initialLoaded = true;
+    m_searchBar->loadFromItems(arr, cols, rows, false);
+    m_initialLoaded = true;
 
     float toolbarOffset = 0.f;
     if (StatusBar::isEnabled()) {
         toolbarOffset = StatusBar::get()->m_toolbarOffset;
     }
 
-    fields->m_loadingContainer->removeFromParent();
-    fields->m_searchBar->setPositionY(toolbarOffset);
+    m_loadingContainer->removeFromParent();
+    m_searchBar->setPositionY(toolbarOffset);
 }
 
 void OSEditorUI::setupNextTab(float dt) {
-    auto fields = m_fields.self();
-    if (fields->m_tabIndex >= m_createButtonBars->count()) {
-        unschedule(schedule_selector(OSEditorUI::setupNextTab));
-        fields->m_loadedCMIs = true;
-        fields->m_searchField->setVisible(true);
+    auto allTabs = alpha::editor_tabs::getAllCreateObjects();
+    auto objectSearch = ObjectSearch::get();
 
-        if (fields->m_searchBar->isVisible()) {
-            loadTab();
+    if (objectSearch->m_tabIndex >= allTabs.size()) {
+        unschedule(schedule_selector(OSEditorUI::setupNextTab));
+        objectSearch->m_loadedCMIs = true;
+        objectSearch->m_searchField->setVisible(true);
+
+        if (objectSearch->m_searchBar->isVisible()) {
+            ObjectSearch::get()->loadTab();
         }
         return;
     }
-    
-    auto tab = m_createButtonBars->asExt<EditButtonBar>()[fields->m_tabIndex];
 
-    if (!tab || !tab->m_hasCreateItems || fields->m_searchBar == tab || tab->m_tabIndex == 13) {
-        fields->m_itemIndex = 0;
-        fields->m_tabIndex++;
-        return;
-    }
+    auto tab = alpha::editor_tabs::getAllCreateObjects()[objectSearch->m_tabIndex];
 
     int count = 0;
-    for (int i = fields->m_itemIndex; i < tab->m_buttonArray->count(); i++) {
+    for (int i = objectSearch->m_itemIndex; i < tab.size(); i++) {
         if (count == 250) return;
+        auto& obj = tab[i];
 
-        auto cmi = tab->m_buttonArray->asExt<CreateMenuItem>()[i];
-        if (!cmi || cmi->m_objectID < 1) {
-            fields->m_itemIndex++;
-            count++;
-            fields->m_itemProgress++;
-            continue;
-        }
-
-        int bgID = 1;
-        auto bgObject = static_cast<CCInteger*>(cmi->getUserObject("bg"_spr));
-        if (bgObject) {
-            bgID = bgObject->getValue();
-        }
-
-        auto newItem = tinker::ui::LazyCreateMenuItem::create(cmi->m_objectID, bgID, this, menu_selector(EditorUI::onCreateButton));
+        auto newItem = tinker::ui::LazyCreateMenuItem::create(obj.id, obj.background, this, menu_selector(EditorUI::onCreateButton));
         ObjectIDDisplay::AddObjectIDLabelEvent().send(newItem);
 
-        fields->m_items[cmi->m_objectID] = tinker::ui::SearchField::ItemInformation{newItem, cmi->m_objectID, tab->m_tabIndex};
-        fields->m_orderedItems.push_back(&fields->m_items[cmi->m_objectID]);
+        objectSearch->m_items[obj.id] = tinker::ui::SearchField::ItemInformation{newItem, obj.id, static_cast<int>(objectSearch->m_tabIndex)};
+        objectSearch->m_orderedItems.push_back(&objectSearch->m_items[obj.id]);
 
-        fields->m_itemIndex++;
+        objectSearch->m_itemIndex++;
         count++;
-        fields->m_itemProgress++;
+        objectSearch->m_itemProgress++;
     }
 
-    fields->m_itemIndex = 0;
-    fields->m_tabIndex++;
+    objectSearch->m_itemIndex = 0;
+    objectSearch->m_tabIndex++;
 
-    auto progress = static_cast<unsigned int>((fields->m_itemProgress / static_cast<float>(fields->m_itemCount)) * 100.f);
+    auto progress = static_cast<unsigned int>((objectSearch->m_itemProgress / static_cast<float>(objectSearch->m_itemCount)) * 100.f);
 
-    fields->m_progressBar->updateProgress(progress);
-    fields->m_progressLabel->setText(fmt::format("Progress: {}%", progress));
+    objectSearch->m_progressBar->updateProgress(progress);
+    objectSearch->m_progressLabel->setText(fmt::format("Progress: {}%", progress));
 }
 
 void OSEditorUI::onPause(CCObject* sender) {
-    m_fields->m_searchField->unfocus();
+    ObjectSearch::get()->m_searchField->unfocus();
     EditorUI::onPause(sender);
 }
 
@@ -258,8 +250,8 @@ void OSEditorUI::updateCreateMenu(bool selectTab) {
     auto allObjectsBar = static_cast<EditButtonBar*>(node);
     if (!allObjectsBar) return;
         
-    for (auto node : allObjectsBar->m_buttonArray->asExt<CCNode>()) {
-        auto cmi = typeinfo_cast<CreateMenuItem*>(node);
+    for (auto item : node->getItems()->asExt<CCNode>()) {
+        auto cmi = typeinfo_cast<CreateMenuItem*>(item);
         if (!cmi) continue;
 
         auto buttonSprite = cmi->getChildByType<ButtonSprite*>(0);
@@ -271,10 +263,4 @@ void OSEditorUI::updateCreateMenu(bool selectTab) {
             buttonSprite->m_subBGSprite->setColor({255, 255, 255});
         }
     }
-}
-
-CreateMenuItem* OSEditorUI::getCreateBtn(int id, int bg) {
-    auto ret = EditorUI::getCreateBtn(id, bg);
-    ret->setUserObject("bg"_spr, CCInteger::create(bg));
-    return ret;
 }

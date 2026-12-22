@@ -68,6 +68,8 @@ class $modify(InputEditorUI, EditorUI) {
 
         float m_zoomVelocity = 0.f;
         bool m_zoomDecayActive = false;
+
+        bool m_swipeActive = false;
     };
 
     static bool isEnabled() {
@@ -78,6 +80,8 @@ class $modify(InputEditorUI, EditorUI) {
     bool scrollWheel(float y, float x);
     void updatePanDecay(float dt);
     void updateZoomDecay(float dt);
+
+    void correctSwipe();
 
     void addActiveAlert(CCNode* alert);
     void removeActiveAlert(CCNode* alert);
