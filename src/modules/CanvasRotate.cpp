@@ -165,7 +165,7 @@ void CanvasRotate::startPinch(cocos2d::CCTouch* touch) {
         m_pinchPos2 = point;
     }
 
-    if (!editor->m_unk31c) return;
+    if (editor->m_touchID == -1 || editor->m_unk2fc == -1) return;
 
     auto diff = m_pinchPos2 - m_pinchPos1;
     m_lastPinchAngle = std::remainder(std::atan2(diff.y, diff.x), M_PI);
@@ -173,9 +173,9 @@ void CanvasRotate::startPinch(cocos2d::CCTouch* touch) {
 
 void CanvasRotate::handlePinch(cocos2d::CCTouch* touch) {
     if (!getSetting<bool, "pinch-to-rotate">()) return;
-
     auto editor = getEditor();
-    if (!editor->m_unk31c) return;
+
+    if (editor->m_touchID == -1 || editor->m_unk2fc == -1) return;
 
     auto distance = std::max(m_pinchPos1.getDistance(m_pinchPos2), 0.01f);
     if (std::abs(distance) < editor->m_unk314) return;
