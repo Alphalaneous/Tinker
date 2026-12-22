@@ -206,11 +206,13 @@ bool SearchField::init() {
 
     m_searchInput->setKeyboardOffsetCallback([this] (float offset) {
         m_yPosition = m_searchInput->getParent()->convertToWorldSpace(m_searchInput->getPosition()).y + offset;
-        log::info("y pos: {}", m_yPosition);
     }); 
 
     m_searchInput->setFocusCallback([this] (geode::TextInput::FocusState state) {
         m_inputFocused = state == geode::TextInput::FocusState::Focused;
+        if (!m_inputFocused) {
+            m_yPosition = 0.f;
+        }
     });
 
     m_searchBG = geode::NineSlice::create("GJ_square02.png");
@@ -249,10 +251,13 @@ bool SearchField::init() {
 
 void SearchField::unfocus() {
     m_searchInput->unfocus();
+    m_inputFocused = false;
+    m_yPosition = 0.f;
 }
 
 void SearchField::focus() {
     m_searchInput->focus();
+    m_inputFocused = true;
 }
 
 void SearchField::onEnter() {
