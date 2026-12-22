@@ -176,10 +176,7 @@ void CanvasRotate::handlePinch(cocos2d::CCTouch* touch) {
     auto editor = getEditor();
 
     if (editor->m_touchID == -1 || editor->m_unk2fc == -1) return;
-
-    auto distance = std::max(m_pinchPos1.getDistance(m_pinchPos2), 0.01f);
-    if (std::abs(distance) < editor->m_unk314) return;
-
+    
     auto diff = m_pinchPos2 - m_pinchPos1;
     auto angle = std::atan2(diff.y, diff.x);
     auto delta = std::remainder(angle - m_lastPinchAngle, M_PI);
