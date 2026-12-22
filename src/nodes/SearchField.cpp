@@ -205,7 +205,8 @@ bool SearchField::init() {
     });
 
     m_searchInput->setKeyboardOffsetCallback([this] (float offset) {
-        m_yPosition = m_searchInput->getPositionY() + offset;
+        m_yPosition = m_searchInput->getParent()->convertToWorldSpace(m_searchInput->getPosition()).y + offset;
+        log::info("y pos: {}", m_yPosition);
     }); 
 
     m_searchInput->setFocusCallback([this] (geode::TextInput::FocusState state) {
