@@ -129,6 +129,7 @@ void CanvasRotate::onEditor() {
     });
 
     addEventListener("start-touch", alpha::editor_touch::TouchBegin(), [this] (alpha::editor_touch::TouchAction& ret, Touch* touch) {
+        m_lastPinchAngle = 0.f;
         ret = touchBegan(touch);
     });
 
@@ -138,14 +139,10 @@ void CanvasRotate::onEditor() {
 
     addEventListener("end-touch", alpha::editor_touch::TouchEnded(), [this] (Touch* touch) {
         touchEnded(touch);
-
-        m_lastPinchAngle = 0.f;
     });
 
     addEventListener("cancel-touch", alpha::editor_touch::TouchCancelled(), [this] (Touch* touch) {
         touchEnded(touch);
-
-        m_lastPinchAngle = 0.f;
     });
 
     if (::StatusBar::get()) {
