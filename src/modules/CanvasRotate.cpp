@@ -159,13 +159,13 @@ void CanvasRotate::handlePinch() {
     auto p1 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint300, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
     auto p2 = tinker::utils::ui::rotatePointAroundPivot(editor->m_unkPoint308, worldMid, -editor->m_editorLayer->m_gameState.m_cameraAngle);
 
-    auto diff = p2 - p1;
+    auto diff = editor->m_unkPoint308 - editor->m_unkPoint300;
     auto angle = std::atan2(diff.y, diff.x);
     auto delta = angle - m_lastPinchAngle;
     m_lastPinchAngle = angle;
 
-    log::info("p1: {}", p1);
-    log::info("p2: {}", p2);
+    log::info("m_unkPoint300: {}", editor->m_unkPoint300);
+    log::info("m_unkPoint308: {}", editor->m_unkPoint308);
 
     log::info("diff: {}", diff);
     log::info("angle: {}", angle);
