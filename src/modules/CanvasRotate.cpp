@@ -2,6 +2,7 @@
 #include <alphalaneous.alphas-ui-pack/Utils.hpp>
 #include <alphalaneous.editortab_api/API.hpp>
 #include <alphalaneous.editor-touch-api/API.hpp>
+#include "Geode/loader/Log.hpp"
 #include "modules/Gizmos/Gizmos.hpp"
 #include "modules/StatusBar.hpp"
 #include "modules/JoystickNavigation.hpp"
@@ -170,7 +171,6 @@ void CanvasRotate::startPinch(cocos2d::CCTouch* touch) {
     auto diff = m_pinchPos2 - m_pinchPos1;
     m_startingAngle = std::remainder(std::atan2(diff.y, diff.x), M_PI);
     m_lastPinchAngle = 0.f;
-    m_isFirstPinch = true;
 }
 
 void CanvasRotate::handlePinch(cocos2d::CCTouch* touch) {
@@ -191,14 +191,9 @@ void CanvasRotate::handlePinch(cocos2d::CCTouch* touch) {
     
     auto diff = m_pinchPos2 - m_pinchPos1;
     auto angle = std::atan2(diff.y, diff.x) - m_startingAngle;
-
-    if (m_isFirstPinch) {
-        m_lastPinchAngle = angle;
-        m_isFirstPinch = false;
-        return;
-    }
-
     auto delta = std::remainder(angle - m_lastPinchAngle, M_PI);
+
+    log::info("m_startingAngle: {}", m_startingAngle);
 
     m_lastPinchAngle = angle;
 
