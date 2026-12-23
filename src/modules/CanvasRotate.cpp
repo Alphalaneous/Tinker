@@ -231,6 +231,7 @@ void CanvasRotate::handlePinch(cocos2d::CCTouch* touch) {
     }
 
     if (editor->m_touchID == -1 || editor->m_unk2fc == -1) return;
+    m_rotateDragging = true;
 
     auto diff = m_pinchPos2 - m_pinchPos1;
     auto angle = std::atan2(diff.y, diff.x);
@@ -280,12 +281,12 @@ void CanvasRotate::touchMoved(alpha::dispatcher::Touch* touch) {
 }
 
 void CanvasRotate::touchEnded(alpha::dispatcher::Touch* touch) {
-    if (touch->getButton() == geode::MouseInputData::Button::Right) {
-        m_rotateDragging = false;
+    if (m_rotateDragging) {
         realign();
-
-        m_activeTouch = nullptr;
     }
+
+    m_rotateDragging = false;
+    m_activeTouch = nullptr;
 }
 
 void CanvasRotate::setupStatus() {
@@ -339,7 +340,6 @@ void CanvasRotate::updateCanvasRotation(float deltaAngle) {
 
     auto shortestDelta = std::fmod(targetAngle - m_smoothedCameraAngle + 540.f, 360.f) - 180.f;
     m_smoothedCameraAngle = std::fmod(m_smoothedCameraAngle + shortestDelta * smoothingFactor + 360.f, 360.f);
-
     editor->m_gameState.m_cameraAngle = m_smoothedCameraAngle;
 
     m_rotation = editor->m_gameState.m_cameraAngle;

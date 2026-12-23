@@ -26,7 +26,7 @@ class $module(CanvasRotate) {
     cocos2d::CCPoint m_pinchPos1{};
     cocos2d::CCPoint m_pinchPos2{};
 
-    geode::Ref<cocos2d::CCTouch> m_debugTouch{};
+    geode::Ref<cocos2d::CCTouch> m_debugTouch = nullptr;
 
     float m_lastPinchAngle = 0.f;
 
