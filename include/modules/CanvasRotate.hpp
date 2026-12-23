@@ -26,21 +26,22 @@ class $module(CanvasRotate) {
     cocos2d::CCPoint m_pinchPos1{};
     cocos2d::CCPoint m_pinchPos2{};
 
-    float m_startingAngle = 0.f;
-    float m_lastPinchAngle = 0.f;
+    geode::Ref<cocos2d::CCTouch> m_debugTouch{};
 
-    bool m_isFirstPinch = false;
+    float m_lastPinchAngle = 0.f;
 
     void onEditor();
     void setupStatus();
     bool isLassoActive();
     bool isRotating();
 
+    void updateDebugTouch(cocos2d::CCTouch* touch);
+
     bool touchBegan(alpha::dispatcher::Touch* touch);
     void touchMoved(alpha::dispatcher::Touch* touch);
     void touchEnded(alpha::dispatcher::Touch* touch);
 
-    void startPinch(cocos2d::CCTouch* touch);
+    bool startPinch(cocos2d::CCTouch* touch);
     void handlePinch(cocos2d::CCTouch* touch);
     void updateCanvasRotation(float deltaAngle);
 

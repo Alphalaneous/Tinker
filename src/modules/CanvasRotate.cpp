@@ -2,7 +2,6 @@
 #include <alphalaneous.alphas-ui-pack/Utils.hpp>
 #include <alphalaneous.editortab_api/API.hpp>
 #include <alphalaneous.editor-touch-api/API.hpp>
-#include "Geode/loader/Log.hpp"
 #include "modules/Gizmos/Gizmos.hpp"
 #include "modules/StatusBar.hpp"
 #include "modules/JoystickNavigation.hpp"
@@ -129,22 +128,56 @@ void CanvasRotate::onEditor() {
         EditorRotationEvent().send(m_rotation);
     });
 
+    /*m_debugTouch = new CCTouch();
+    m_debugTouch->autorelease();
+    m_debugTouch->m_nId = 1;*/
+
     addEventListener("start-touch", alpha::editor_touch::TouchBegin(), [this, editor] (alpha::editor_touch::TouchAction& ret, Touch* touch) {
-        ret = touchBegan(touch);
+        auto began = touchBegan(touch);
 
-        startPinch(touch->getOriginalTouch());
-    });
+        if (m_debugTouch) {
+            updateDebugTouch(touch);
+            m_debugTouch->m_startPoint = m_debugTouch->m_point;
+            m_debugTouch->m_prevPoint = CCPoint{};
+            editor->ccTouchBegan(m_debugTouch, nullptr);
+        }
 
-    addEventListener("move-touch", alpha::editor_touch::TouchMoved(), [this] (Touch* touch) {
+        if (began) {
+            ret = true;
+        }
+        else {
+            auto start = startPinch(touch->getOriginalTouch());
+            if (start) {
+                ret = true;
+            }
+        }
+    }, 1);
+
+    addEventListener("move-touch", alpha::editor_touch::TouchMoved(), [this, editor] (Touch* touch) {
         touchMoved(touch);
+
+        if (m_debugTouch) {
+            updateDebugTouch(touch);
+            editor->ccTouchMoved(m_debugTouch, nullptr);
+        }
     });
 
-    addEventListener("end-touch", alpha::editor_touch::TouchEnded(), [this] (Touch* touch) {
+    addEventListener("end-touch", alpha::editor_touch::TouchEnded(), [this, editor] (Touch* touch) {
         touchEnded(touch);
+
+        if (m_debugTouch) {
+            updateDebugTouch(touch);
+            editor->ccTouchEnded(m_debugTouch, nullptr);
+        }
     });
 
-    addEventListener("cancel-touch", alpha::editor_touch::TouchCancelled(), [this] (Touch* touch) {
+    addEventListener("cancel-touch", alpha::editor_touch::TouchCancelled(), [this, editor] (Touch* touch) {
         touchEnded(touch);
+
+        if (m_debugTouch) {
+            updateDebugTouch(touch);
+            editor->ccTouchCancelled(m_debugTouch, nullptr);
+        }
     });
 
     if (::StatusBar::get()) {
@@ -152,8 +185,16 @@ void CanvasRotate::onEditor() {
     }
 }
 
-void CanvasRotate::startPinch(cocos2d::CCTouch* touch) {
-    if (!getSetting<bool, "pinch-to-rotate">()) return;
+void CanvasRotate::updateDebugTouch(cocos2d::CCTouch* touch) {
+    auto worldMid = CCDirector::get()->getWinSize() / 2.f;
+    auto point = tinker::utils::ui::rotatePointAroundPivot(touch->m_point, worldMid, 180);
+
+    m_debugTouch->m_prevPoint = m_debugTouch->m_point;
+    m_debugTouch->m_point = point;
+}
+
+bool CanvasRotate::startPinch(cocos2d::CCTouch* touch) {
+    if (!getSetting<bool, "pinch-to-rotate">()) return false;
     auto editor = getEditor();
     auto worldMid = CCDirector::get()->getWinSize() / 2.f;
 
@@ -166,11 +207,13 @@ void CanvasRotate::startPinch(cocos2d::CCTouch* touch) {
         m_pinchPos2 = point;
     }
 
-    if (editor->m_touchID == -1 || editor->m_unk2fc == -1) return;
+    if (editor->m_touchID == -1 || editor->m_unk2fc == -1) return false;
 
     auto diff = m_pinchPos2 - m_pinchPos1;
-    m_startingAngle = std::remainder(std::atan2(diff.y, diff.x), M_PI);
-    m_lastPinchAngle = 0.f;
+
+    m_lastPinchAngle = std::remainder(std::atan2(diff.y, diff.x), M_PI);
+
+    return true;
 }
 
 void CanvasRotate::handlePinch(cocos2d::CCTouch* touch) {
@@ -188,12 +231,10 @@ void CanvasRotate::handlePinch(cocos2d::CCTouch* touch) {
     }
 
     if (editor->m_touchID == -1 || editor->m_unk2fc == -1) return;
-    
-    auto diff = m_pinchPos2 - m_pinchPos1;
-    auto angle = std::atan2(diff.y, diff.x) - m_startingAngle;
-    auto delta = std::remainder(angle - m_lastPinchAngle, M_PI);
 
-    log::info("m_startingAngle: {}", m_startingAngle);
+    auto diff = m_pinchPos2 - m_pinchPos1;
+    auto angle = std::atan2(diff.y, diff.x);
+    auto delta = std::remainder(angle - m_lastPinchAngle, M_PI);
 
     m_lastPinchAngle = angle;
 
@@ -210,9 +251,10 @@ bool CanvasRotate::touchBegan(alpha::dispatcher::Touch* touch) {
         m_lastPos = getMousePos();
         editor->ccTouchCancelled(touch, nullptr);
         m_activeTouch = touch;
+        return true;
     }
 
-    return true;
+    return false;
 }
 
 void CanvasRotate::touchMoved(alpha::dispatcher::Touch* touch) {
