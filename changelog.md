@@ -1,3 +1,8 @@
+# 1.2.1
+- <c-dddddd>Fix Repeating Editor Buttons not working for move buttons with the legacy edit menu</c>
+- <c-dddddd>Fix broken positioning of some Object Groups buttons</c>
+- <c-dddddd>Add option to make Hide IDs feature only work on the Edit Level Layer</c>
+
 # 1.2.0
 - <c-dddddd>Fix showing tooltips when Object Groups is showing an object group on hover</c>
 - <c-dddddd>Object Search now works properly with Object Groups</c>

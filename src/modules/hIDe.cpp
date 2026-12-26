@@ -49,6 +49,9 @@ void HDEditLevelLayer::checkShift(float dt) {
 
 void HDLevelCell::loadFromLevel(GJGameLevel* level) {
     LevelCell::loadFromLevel(level);
+
+    if (hIDe::getSetting<bool, "only-on-edit-level-layer">()) return;
+
     if (level->m_accountID != GJAccountManager::get()->m_accountID) return;
     if (level->m_stars > 0) return;
 
@@ -78,6 +81,8 @@ void HDLevelCell::checkShift(float dt) {
 
 bool HDInfoLayer::init(GJGameLevel* level, GJUserScore* user, GJLevelList* list, GJEditorSoundConfig* sounds) {
     if (!InfoLayer::init(level, user, list, sounds)) return false;
+
+    if (hIDe::getSetting<bool, "only-on-edit-level-layer">()) return true;
 
     if (!level) return true;
     if (level->m_accountID != GJAccountManager::get()->m_accountID) return true;
@@ -117,6 +122,8 @@ void HDInfoLayer::checkShift(float dt) {
 
 void HDCommentCell::loadFromComment(GJComment* comment) {
     CommentCell::loadFromComment(comment);
+
+    if (hIDe::getSetting<bool, "only-on-edit-level-layer">()) return;
 
     if (!comment) return;
     if (comment->m_accountID != GJAccountManager::get()->m_accountID) return;

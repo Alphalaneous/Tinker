@@ -1,5 +1,5 @@
 {
-	"geode": "6.1.0",
+	"geode": "6.2.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
@@ -8,14 +8,14 @@
 	},
 	"id": "alphalaneous.tinker",
 	"name": "Tinker",
-	"version": "v1.2.0",
+	"version": "v1.2.1",
 	"developer": "Alphalaneous",
 	"description": "Editor Revamped",
 	"dependencies": {
 		"geode.node-ids": "v1.24.0-beta.1",
 		"alphalaneous.good_grid": "v2.0.0-beta.1",
 		"alphalaneous.alphas_geode_utils": "v1.3.0-beta.1",
-		"alphalaneous.alphas-ui-pack": "v1.5.0-beta.5",
+		"alphalaneous.alphas-ui-pack": "v1.5.0",
 		"alphalaneous.editortab_api": "v3.0.4",
 		"alphalaneous.level-storage-api": "v1.1.0-beta.1",
 		"alphalaneous.editor-touch-api": "v1.0.0-beta.1",
@@ -454,12 +454,6 @@
 			"enable-if": "saved:wip-features",
 			"enable-if-description": "This feature is not complete yet and is coming in a future update."
 		},
-		"hIDe-enabled": {
-			"type": "bool",
-			"default": false,
-			"name": "Hide IDs in the Edit Level screen",
-			"description": "Hide IDs in Edit Level screen, hold shift to show them."
-		},
 		"LazyLoadedObjectButtons-enabled": {
 			"type": "bool",
 			"default": true,
@@ -675,6 +669,26 @@
 			"type": "keybind",
 			"default": ["M"],
 			"category": "editor"
+		},
+		"hIDe-title": {
+			"type": "title",
+			"name": "Hide IDs"
+		},
+		"hIDe-description": {
+			"type": "info",
+			"description": "Hide IDs of levels you created, hold shift to show them.",
+			"color": "#000000"
+		},
+		"hIDe-enabled": {
+			"type": "bool",
+			"default": false,
+			"name": "Enabled"
+		},
+		"hIDe-only-on-edit-level-layer": {
+			"type": "bool",
+			"default": false,
+			"name": "Only on Edit Level layer",
+			"description": "Only hide IDs when on the Edit Level layer"
 		},
 		"ImprovedColorPicker-title": {
 			"type": "title",

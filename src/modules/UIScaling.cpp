@@ -393,7 +393,7 @@ void UIScaling::setScaling() {
 
         if (objectGroupsGotoMenu) {
             objectGroupsGotoMenu->setScale(toolbarScale);
-            objectGroupsGotoMenu->setPosition({toolbarCategoriesMenu->getPositionX() + toolbarCategoriesMenu->getScaledContentWidth() / 2.f + 3.f * toolbarScale + 2.f * toolbarScale, 2.5f * toolbarScale});
+            objectGroupsGotoMenu->setPosition({toolbarCategoriesMenu->boundingBox().getMaxX() + 3.f * toolbarScale + 2.f * toolbarScale, 2.5f * toolbarScale});
         }
     }
 
@@ -410,7 +410,7 @@ void UIScaling::setScaling() {
 
         if (objectGroupsToggleMenu) {
             objectGroupsToggleMenu->setScale(toolbarScale);
-            objectGroupsToggleMenu->setPosition({toolbarTogglesMenu->getPositionX() - toolbarTogglesMenu->getScaledContentWidth() / 2.f - 5.f * toolbarScale, 2.5f * toolbarScale});
+            objectGroupsToggleMenu->setPosition({toolbarTogglesMenu->boundingBox().getMinX() - 5.f * toolbarScale, 2.5f * toolbarScale});
         }
     }
 
@@ -453,20 +453,6 @@ void UIScaling::setScaling() {
 
     UIScaleUpdated().send(m_scale, m_scaleToolbar);
     UpdateObjectLabel().send();
-
-    if (toolbarCategoriesMenu) {
-        if (objectGroupsGotoMenu) {
-            objectGroupsGotoMenu->setScale(toolbarScale);
-            objectGroupsGotoMenu->setPosition({toolbarCategoriesMenu->getPositionX() + toolbarCategoriesMenu->getScaledContentWidth() / 2.f + 5.f * toolbarScale, 2.5f * toolbarScale});
-        }
-    }
-
-    if (toolbarTogglesMenu) {
-        if (objectGroupsToggleMenu) {
-            objectGroupsToggleMenu->setScale(toolbarScale);
-            objectGroupsToggleMenu->setPosition({toolbarTogglesMenu->getPositionX() - toolbarTogglesMenu->getScaledContentWidth() / 2.f - 5.f * toolbarScale, 2.5f * toolbarScale});
-        }
-    }
 }
 
 bool UISHSVLiveOverlay::init(GameObject* object, cocos2d::CCArray* objects, cocos2d::ccColor3B p2, cocos2d::ccColor3B p3) {

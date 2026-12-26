@@ -240,14 +240,14 @@ void RepeatingEditorButtons::handleEditTab() {
     auto editTab = editMode->getTab("edit");
     if (!editTab) return;
 
-    for (auto node : editTab->getNode()->getItems()->asExt<CCNode>()) {
-        auto btn = typeinfo_cast<CCMenuItemSpriteExtra*>(node);
-        if (!btn) continue;
-
-        RepeatingEditorButtons::setRepeatable(btn, true);
-    }
-#ifndef GEODE_IS_MOBILE
     if (editor->m_dpadMoveNode) {
+        for (auto node : editTab->getNode()->getItems()->asExt<CCNode>()) {
+            auto btn = typeinfo_cast<CCMenuItemSpriteExtra*>(node);
+            if (!btn) continue;
+
+            RepeatingEditorButtons::setRepeatable(btn, true);
+        }
+#ifndef GEODE_IS_MOBILE
         auto dpadMenu = editor->m_dpadMoveNode->getChildByID("dpad-menu");
         for (auto node : dpadMenu->getChildrenExt()) {
             auto btn = typeinfo_cast<CCMenuItemSpriteExtra*>(node);
@@ -255,8 +255,16 @@ void RepeatingEditorButtons::handleEditTab() {
 
             RepeatingEditorButtons::setRepeatable(btn, true);
         }
-    }
 #endif
+    }
+    else {
+        for (auto node : editTab->getNode()->getAllItems()->asExt<CCNode>()) {
+            auto btn = typeinfo_cast<CCMenuItemSpriteExtra*>(node);
+            if (!btn) continue;
+
+            RepeatingEditorButtons::setRepeatable(btn, true);
+        }
+    }
 }
 
 void RepeatingEditorButtons::applyRepeatIfExist(SetGroupIDLayer* setGroupIDLayer, ZStringView id) {
