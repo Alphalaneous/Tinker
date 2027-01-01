@@ -11,9 +11,59 @@
 #include <memory>
 #include "module/ModuleBase.hpp"
 #include "utils/Mod.hpp"
+#include "utils/Singleton.hpp"
+
+class EditorFields {
+public:
+    EditorFields();
+    ~EditorFields();
+
+    static EditorFields* get();
+
+    struct {
+        geode::utils::StringMap<std::unique_ptr<ModuleBase>> m_modules{};
+        int m_lastObjectCount = 0;
+        int m_lastActiveObjectCount = 0;
+        bool m_wasPlatformer = false;
+        bool m_moveEventLocked = false;
+        cocos2d::CCPoint m_lastPosition{};
+        geode::KeyboardModifier m_lastModifier{};
+    } main;
+
+    struct {
+        std::set<cocos2d::CCNode*> m_activeAlerts{};
+        std::set<geode::TextInput*> m_textInputs{};
+        std::set<CCTextInputNode*> m_allTextInputs{};
+        std::set<geode::TextInput*> m_allGeodeTextInputs{};
+
+        cocos2d::CCPoint m_startSwipe{};
+        cocos2d::CCPoint m_scroll{};
+
+        bool m_blockPause = false;
+
+        float m_speedScale = false;
+
+        geode::Ref<cocos2d::CCTouch> m_touch1 = nullptr;
+        geode::Ref<cocos2d::CCTouch> m_touch2 = nullptr;
+
+        float m_initialDistance = 0.f;
+        float m_initialScale = 1.f;
+        cocos2d::CCPoint m_touchMidPoint{};
+
+        bool m_isPinching = false;
+        float m_lastAngle = 0.f;
+
+        float m_zoomVelocity = 0.f;
+        bool m_zoomDecayActive = false;
+
+        bool m_swipeActive = false;
+    } input;
+
+protected:
+    static EditorFields* s_instance;
+};
 
 class $modify(MainLevelEditorLayer, LevelEditorLayer) {
-
     static void onModify(auto& self) {
         for (const auto& [k, v] : self.m_hooks) { 
             v->setAutoEnable(false);
@@ -26,11 +76,10 @@ class $modify(MainLevelEditorLayer, LevelEditorLayer) {
     }
 
     struct Fields {
-        geode::utils::StringMap<std::unique_ptr<ModuleBase>> m_modules{};
+        EditorFields fields{};
     };
 
     bool init(GJGameLevel* level, bool noUI);
-    void mainUpdate(float dt);
     
     geode::utils::StringMap<std::unique_ptr<ModuleBase>>* getModules();
     void forEachModule(geode::Function<void(ModuleBase*)> moduleCallback);
@@ -41,17 +90,9 @@ class $modify(MainLevelEditorLayer, LevelEditorLayer) {
 };
 
 class $modify(MainEditorUI, EditorUI) {
-
     static EditorUI* s_editorUI;
 
     struct Fields {
-        int m_lastObjectCount = 0;
-        int m_lastActiveObjectCount = 0;
-        bool m_wasPlatformer = false;
-        bool m_moveEventLocked = false;
-        cocos2d::CCPoint m_lastPosition{};
-        geode::KeyboardModifier m_lastModifier{};
-
         ~Fields();
     };
 
@@ -72,14 +113,15 @@ class $modify(MainEditorUI, EditorUI) {
 
     bool init(LevelEditorLayer* editorLayer);
 
+    void mainUpdate(float dt);
     void updateFor(geode::ZStringView id);
     void updateLayouts();
     void showUI(bool show);
-    void checkPlatformerState(MainEditorUI::Fields* fields);
-    void checkObjectPlacement(MainEditorUI::Fields* fields);
-    void checkModifierState(MainEditorUI::Fields* fields);
-    void checkEditorPosition(MainEditorUI::Fields* fields);
-    void checkActiveObjectCount(MainEditorUI::Fields* fields);
+    void checkPlatformerState();
+    void checkObjectPlacement();
+    void checkModifierState();
+    void checkEditorPosition();
+    void checkActiveObjectCount();
     void updateButtons();
     void deactivateScaleControl();
     void updateCreateMenu(bool selectTab);
@@ -108,7 +150,6 @@ class $modify(MainSetGroupIDLayer, SetGroupIDLayer) {
 };
 
 class $modify(MainEditorPauseLayer, EditorPauseLayer) {
-
     static EditorPauseLayer* s_editorPauseLayer;
 
     static void onModify(auto& self) {
@@ -131,14 +172,4 @@ class $modify(MainEditorPauseLayer, EditorPauseLayer) {
 
     static EditorPauseLayer* get();
     bool init(LevelEditorLayer* layer);
-};
-
-class $modify(FixCCTextInputNode, CCTextInputNode) {
-
-    struct Fields {
-        TextInputDelegate* m_delegate = nullptr;
-    };
-
-    bool init(float width, float height, char const* placeholder, char const* textFont, int fontSize, char const* labelFont);
-
 };

@@ -60,6 +60,7 @@ class $module(StartPosSwitcher) {
     StartPosObject* m_tempStartPos = nullptr;
 
     bool m_switched = false;
+    bool m_dontToggle = false;
 };
 
 
@@ -136,10 +137,6 @@ class $modify(SPSLevelEditorLayer, LevelEditorLayer) {
 
 class $modify(SPSEditorUI, EditorUI) {
     $registerHooks(StartPosSwitcher)
-
-    struct Fields {
-        bool m_dontToggle = false;
-    };
 
     bool isStartPosTab();
 

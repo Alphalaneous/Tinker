@@ -1,8 +1,7 @@
 #include "modules/ObjectAlignment.hpp"
-#include "Geode/loader/Log.hpp"
-#include "alphalaneous.alphas-ui-pack/touch/Touch.hpp"
-#include "alphalaneous.editor-touch-api/EditorTouch.hpp"
-#include "alphalaneous.editor-touch-api/Events.hpp"
+#include <alphalaneous.alphas-ui-pack/touch/Touch.hpp>
+#include <alphalaneous.editor-touch-api/EditorTouch.hpp>
+#include <alphalaneous.editor-touch-api/Events.hpp>
 #include "module/ModuleCore.hpp"
 #include "modules/TogglerOverflow.hpp"
 #include "utils/Objects.hpp"
@@ -19,19 +18,21 @@ bool ObjectAlignment::onToggled(bool state) {
         removeEventListener("start-touch");
         removeEventListener("move-touch");
 
-        getEditorLayer()->unschedule(schedule_selector(OALevelEditorLayer::updateAlignmentDraw));
+        auto editor = getEditor();
+
+        editor->unschedule(schedule_selector(OAEditorUI::updateAlignmentDraw));
 
         if (m_alignmentNode) {
             m_alignmentNode->removeFromParent();
             m_alignmentNode = nullptr;
         }
         if (m_toggler) {
-            getEditor()->m_uiItems->removeObject(m_toggler);
+            editor->m_uiItems->removeObject(m_toggler);
             m_toggler->removeFromParent();
             m_toggler = nullptr;
         }
 
-        auto menu = getEditor()->getChildByID("toolbar-toggles-menu");
+        auto menu = editor->getChildByID("toolbar-toggles-menu");
         if (menu) {
             menu->updateLayout();
         }
@@ -227,7 +228,7 @@ void ObjectAlignment::onEditor() {
         m_alignActive = down;
     });
 
-    editorLayer->schedule(schedule_selector(OALevelEditorLayer::updateAlignmentDraw));
+    editor->schedule(schedule_selector(OAEditorUI::updateAlignmentDraw));
 
     auto menu = editor->getChildByID("toolbar-toggles-menu");
     if (!menu) return;
@@ -310,22 +311,22 @@ void ObjectAlignment::onEditor() {
     });
 }
 
-void OALevelEditorLayer::updateAlignmentDraw(float dt) {
+void OAEditorUI::updateAlignmentDraw(float dt) {
     auto objectAlignment = ObjectAlignment::get();
     objectAlignment->m_alignmentNode->clear();
 
-    if (!m_editorUI->m_snapObject) return;
+    if (!m_snapObject) return;
     if (!objectAlignment->m_alignActive && !objectAlignment->m_alignToggled) return;
 
     auto& edges = objectAlignment->m_closestEdges;
 
     auto winSize = CCDirector::get()->getWinSize();
-    float scale = m_objectLayer->getScale();
+    float scale = m_editorLayer->m_objectLayer->getScale();
 
     float width = 2.f / CCDirector::get()->getContentScaleFactor() / scale;
 
-    auto bottomLeft = m_objectLayer->convertToNodeSpace({0.f, 0.f});
-    auto topRight = m_objectLayer->convertToNodeSpace(winSize);
+    auto bottomLeft = m_editorLayer->m_objectLayer->convertToNodeSpace({0.f, 0.f});
+    auto topRight = m_editorLayer->m_objectLayer->convertToNodeSpace(winSize);
 
     if (edges.horizontalTarget.has_value()) {
         float minY = bottomLeft.y - (winSize.height / 2.f) / scale;

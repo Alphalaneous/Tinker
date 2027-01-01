@@ -1,3 +1,18 @@
+# 1.2.2
+- <c-dddddd>Make Editor Rotation snapping more snappy</c>
+- <c-dddddd>Add Object Culling Fix so objects don't disappear when still on screen</c>
+- <c-dddddd>Fix scroll inputs ctrl and shift being inverted</c>
+- <c-dddddd>Fix scrolling on scale inputs not scaling the right value</c>
+- <c-dddddd>Add experimental Optimized Loading option that can speed up editor load times significantly</c>
+- <c-dddddd>Fix a crash when disabling Object Search</c>
+- <c-dddddd>Fix the clicking outside of the Object Search bar not registering for the first click on desktop</c>
+- <c-dddddd>Fix undoing and then redoing a deletion of a background, ground, or middleground trigger causing their previewed changes to still take effect</c>
+
+- <cr>Mark the following off index mods as incompatible, as they cause crashes that get blamed on Tinker</c>
+  - <c-dddddd>EdiTool</c>
+  - <c-dddddd>Jade Lite</c>
+  - <c-dddddd>Jade CoEdit</c>
+
 # 1.2.1
 - <c-dddddd>Fix Repeating Editor Buttons not working for move buttons with the legacy edit menu</c>
 - <c-dddddd>Fix broken positioning of some Object Groups buttons</c>

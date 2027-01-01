@@ -3,18 +3,20 @@
 #include "modules/CenteredObjectButtons.hpp"
 #include "utils/Constants.hpp"
 #include <Geode/Enums.hpp>
+#include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 #include <Geode/binding/CreateMenuItem.hpp>
 #include <Geode/binding/EditorUI.hpp>
 #include <Geode/binding/EffectGameObject.hpp>
 #include <Geode/binding/GameObject.hpp>
 #include "../misc/OMFNISupport.hpp"
 #include "utils/Objects.hpp"
+#include "utils/Tools.hpp"
 
 using namespace geode::prelude;
 
 CreateMenuItem* LLOBEditorUI::getCreateBtn(int id, int bg) {
-    auto fields = m_fields.self();
-    if (!fields->m_useLazy) {
+    auto module = LazyLoadedObjectButtons::get();
+    if (!module->m_useLazy) {
         return EditorUI::getCreateBtn(id, bg);
     }
 
@@ -26,8 +28,8 @@ CreateMenuItem* LLOBEditorUI::getCreateBtn(int id, int bg) {
 }
 
 CreateMenuItem* LLOBEditorUI::menuItemFromObjectString(std::string str, int id) {
-    auto fields = m_fields.self();
-    if (!fields->m_useLazy) {
+    auto module = LazyLoadedObjectButtons::get();
+    if (!module->m_useLazy) {
         return EditorUI::menuItemFromObjectString(str, id);
     }
 
@@ -39,10 +41,10 @@ CreateMenuItem* LLOBEditorUI::menuItemFromObjectString(std::string str, int id) 
 }
 
 void LLOBEditorUI::setupCreateMenu() {
-    auto fields = m_fields.self();
-    fields->m_useLazy = true;
+    auto module = LazyLoadedObjectButtons::get();
+    module->m_useLazy = true;
     EditorUI::setupCreateMenu();
-    fields->m_useLazy = false;
+    module->m_useLazy = false;
 }
 
 void LLOBEditorUI::updateCreateMenu(bool selectTab) {
@@ -67,30 +69,29 @@ void LLOBEditorUI::updateCreateMenu(bool selectTab) {
 }
 
 GameObject* LLOBEditorUI::getDummyObject() {
-    auto editor = modify_cast<LLOBEditorUI*>(MainEditorUI::get());
-    auto fields = editor->m_fields.self();
-    if (!fields->m_dummyObject) {
-        fields->m_dummyObject = EffectGameObject::create("square_01_001.png");
-        fields->m_dummyObject->setVisible(false);
-        fields->m_dummyObject->m_objectID = 1;
+    auto module = LazyLoadedObjectButtons::get();
+
+    if (!module->m_dummyObject) {
+        module->m_dummyObject = EffectGameObject::create("square_01_001.png");
+        module->m_dummyObject->setVisible(false);
+        module->m_dummyObject->m_objectID = 1;
 
         // fix for omfni
-        fields->m_dummyObject->m_animateOnTrigger = true;
-        fields->m_dummyObject->m_animationTriggered = false;
-        fields->m_dummyObject->m_colorSprite = CCSprite::create();
-        fields->m_dummyObject->setUserObject("dummy-color-sprite"_spr, fields->m_dummyObject->m_colorSprite);
+        module->m_dummyObject->m_animateOnTrigger = true;
+        module->m_dummyObject->m_animationTriggered = false;
+        module->m_dummyObject->m_colorSprite = CCSprite::create();
+        module->m_dummyObject->setUserObject("dummy-color-sprite"_spr, module->m_dummyObject->m_colorSprite);
     }
-    return fields->m_dummyObject;
+    return module->m_dummyObject;
 }
 
 cocos2d::CCTexture2D* LLOBEditorUI::getBGSprite(int id) {
-    auto editor = modify_cast<LLOBEditorUI*>(MainEditorUI::get());
-    auto fields = editor->m_fields.self();
+    auto module = LazyLoadedObjectButtons::get();
     
-    if (!fields->m_bgSprites[id]) {
-        return fields->m_bgSprites[id] = CCTextureCache::get()->textureForKey(fmt::format("GJ_button_0{}.png", id).c_str());
+    if (!module->m_bgSprites[id]) {
+        return module->m_bgSprites[id] = CCTextureCache::get()->textureForKey(fmt::format("GJ_button_0{}.png", id).c_str());
     }
-    return fields->m_bgSprites[id];
+    return module->m_bgSprites[id];
 }
 
 namespace tinker::ui {
@@ -188,63 +189,7 @@ void LazyButtonSprite::loadSprite(CCSprite* topSprite) {
 }
 
 LazyCreateMenuItem::LazyCreateMenuItem() : CreateMenuItem(ZeroConstructor) {
-    m_uReference = 1;
-
-    auto director = CCDirector::get();
-    m_pActionManager = director->getActionManager();
-    m_pActionManager->retain();
-    m_pScheduler = director->getScheduler();
-    m_pScheduler->retain();
-
-    auto pEngine = CCScriptEngineManager::sharedManager()->getScriptEngine();
-    m_eScriptType = pEngine != nullptr ? pEngine->getScriptType() : kScriptTypeNone;
-
-    m_fScaleX = 1.f;
-    m_fScaleY = 1.f;
-
-    m_nTag = -1;
-    m_sAdditionalTransform = CCAffineTransformMakeIdentity();
-    m_bTransformDirty = true;
-    m_bInverseDirty = true;
-    m_bVisible = true;
-
-    // cheaty
-    auto obj = new CCObject();
-    m_uID = obj->m_uID;
-    obj->release();
-
-    m_pComponentContainer = new CCComponentContainer(ZeroConstructor);
-    m_pComponentContainer->m_pComponents = nullptr;
-    m_pComponentContainer->m_pOwner = this;
-
-    _displayedOpacity = 255;
-    _realOpacity = 255;
-    _displayedColor = ccWHITE;
-    _realColor = ccWHITE;
-    _cascadeColorEnabled = false;
-    _cascadeOpacityEnabled = false;
-
-    m_bSelected = false;
-    m_bEnabled = false;
-    m_pListener = nullptr;
-    m_pfnSelector = nullptr;
-    m_nScriptTapHandler = 0;
-
-    m_pNormalImage = nullptr;
-    m_pSelectedImage = nullptr;
-    m_pDisabledImage = nullptr;
-    
-    m_scaleMultiplier = 1.f;
-    m_baseScale = 0.f;
-    m_animationEnabled = false;
-    m_colorEnabled = false;
-    m_volume = 1.f;
-    m_colorDip = 0.784314f;
-    m_duration = 0.3f;
-    m_unselectedDuration = 0.4f;
-
-    m_animationType = MenuAnimationType::Scale;
-    m_iconType = IconType::Cube;
+    tinker::utils::tools::construct(static_cast<CCMenuItemSpriteExtra*>(this));
 }
 
 LazyCreateMenuItem* LazyCreateMenuItem::createCustom(geode::ZStringView objStr, int objectID, int bgID, cocos2d::CCObject* target, cocos2d::SEL_MenuHandler selector) {
@@ -313,7 +258,9 @@ void LazyCreateMenuItem::loadObject() {
     if (m_customObject) {
         if (!nodeIsVisible(this)) return;
 
-        auto sprite = tinker::utils::objects::spriteFromObjectString(m_objectString, true, false, nullptr, nullptr, nullptr);
+        auto sprite = tinker::utils::objects::spriteFromObjectString(m_objectString, true, false, nullptr, nullptr, nullptr);        
+        if (!sprite) return;
+
         float width = sprite->getContentSize().width;
         float height = sprite->getContentSize().height;
 

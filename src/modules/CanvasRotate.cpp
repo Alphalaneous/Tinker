@@ -2,11 +2,10 @@
 #include <alphalaneous.alphas-ui-pack/Utils.hpp>
 #include <alphalaneous.editortab_api/API.hpp>
 #include <alphalaneous.editor-touch-api/API.hpp>
-#include "modules/Gizmos/Gizmos.hpp"
+#include "Geode/cocos/CCDirector.h"
 #include "modules/StatusBar.hpp"
 #include "modules/JoystickNavigation.hpp"
 #include "utils/UI.hpp"
-#include "utils/Objects.hpp"
 
 using namespace geode::prelude;
 
@@ -42,7 +41,7 @@ bool CanvasRotate::onToggled(bool state) {
         removeEventListener("end-touch");
         removeEventListener("cancel-touch");
 
-        editorLayer->unschedule(schedule_selector(CRLevelEditorLayer::updateSliderRotation));
+        editor->unschedule(schedule_selector(CREditorUI::updateSliderRotation));
         editorLayer->m_gameState.m_cameraAngle = 0.f;
 
         if (editor->m_positionSlider && editor->m_positionSlider->getThumb()) {
@@ -99,11 +98,10 @@ void CanvasRotate::onEditor() {
     auto editor = getEditor();
     auto editorLayer = getEditorLayer();
 
-    getEditorLayer()->schedule(schedule_selector(CRLevelEditorLayer::updateSliderRotation));
+    editor->schedule(schedule_selector(CREditorUI::updateSliderRotation));
     
     editor->runAction(CallFuncExt::create([this, editor] {
-        auto fields = static_cast<CREditorUI*>(editor)->m_fields.self();
-        fields->m_editorLoaded = true;
+        m_editorLoaded = true;
     }));
 
     addEventListener("status-bar-created", ::StatusBar::StatusBarCreatedEvent(), [this] {
@@ -313,10 +311,12 @@ void CanvasRotate::updateCanvasRotation(float deltaAngle) {
     auto editor = getEditorLayer();
     if (editor->m_playbackMode != PlaybackMode::Not) return;
 
+    auto dt = CCDirector::get()->getDeltaTime();
+
     const float snapIncrement = 45.f;
-    const float snapThreshold = 4.f GEODE_DESKTOP(/ 2.f);
+    const float snapThreshold = 6.f GEODE_DESKTOP(/ 2.f);
     const float unsnapThreshold = 10.f GEODE_DESKTOP(/ 2.f);
-    const float smoothingFactor = 0.2f;
+    const float smoothingFactor = 1.f - std::pow(0.8f, dt * 240.f);
 
     m_unsnappedCameraAngle = std::fmod(m_unsnappedCameraAngle - deltaAngle, 360.f);
     if (m_unsnappedCameraAngle < 0.f) m_unsnappedCameraAngle += 360.f;
@@ -348,11 +348,9 @@ void CanvasRotate::updateCanvasRotation(float deltaAngle) {
 }
 
 void CREditorUI::moveObject(GameObject* object, CCPoint offset) {
-    auto fields = m_fields.self();
-    if (fields->m_blockOffsetMove || fields->m_blockCreateRotate) return EditorUI::moveObject(object, offset);
-    if (!fields->m_editorLoaded || m_snapObjectExists) return EditorUI::moveObject(object, offset);
-
     auto module = CanvasRotate::get();
+    if (module->m_blockOffsetMove || module->m_blockCreateRotate) return EditorUI::moveObject(object, offset);
+    if (!module->m_editorLoaded || m_snapObjectExists) return EditorUI::moveObject(object, offset);
 
     int rot = static_cast<int>(std::round(m_editorLayer->m_gameState.m_cameraAngle));
     if (rot < 45 || rot >= 315) {
@@ -372,51 +370,50 @@ void CREditorUI::moveObject(GameObject* object, CCPoint offset) {
 }
 
 cocos2d::CCSprite* CREditorUI::spriteFromObjectString(std::string str, bool absoluteCenter, bool useGroup, int objLimit, cocos2d::CCArray* objects, cocos2d::CCArray* group, GameObject* groupParent) {
-    auto fields = m_fields.self();
-    fields->m_blockCreateRotate = true;
+    auto module = CanvasRotate::get();
+    module->m_blockCreateRotate = true;
     auto ret = EditorUI::spriteFromObjectString(str, absoluteCenter, useGroup, objLimit, objects, group, groupParent);
-    fields->m_blockCreateRotate = false;
+    module->m_blockCreateRotate = false;
     return ret;
 }
 
 void CREditorUI::rotateObjects(cocos2d::CCArray* objects, float rotation, cocos2d::CCPoint pivotPoint, bool lock) {
-    auto fields = m_fields.self();
-    fields->m_blockOffsetMove++;
+    auto module = CanvasRotate::get();
+    module->m_blockOffsetMove++;
     EditorUI::rotateObjects(objects, rotation, pivotPoint, lock);
-    fields->m_blockOffsetMove--;
+    module->m_blockOffsetMove--;
 }
 
 void CREditorUI::doPasteObjects(bool withColor) {
-    auto fields = m_fields.self();
-    fields->m_blockOffsetMove++;
+    auto module = CanvasRotate::get();
+    module->m_blockOffsetMove++;
     EditorUI::doPasteObjects(withColor);
-    fields->m_blockOffsetMove--;
+    module->m_blockOffsetMove--;
 }
 
 GameObject* CREditorUI::onCreateObject(int id) {
     if (id < 0) {
-        auto fields = m_fields.self();
-        fields->m_blockOffsetMove++;
+        auto module = CanvasRotate::get();
+        module->m_blockOffsetMove++;
         auto ret = EditorUI::onCreateObject(id);
-        fields->m_blockOffsetMove--;
+        module->m_blockOffsetMove--;
         return ret;
     }
     return EditorUI::onCreateObject(id);
 }
 
-void CRLevelEditorLayer::updateSliderRotation(float dt) {
+void CREditorUI::updateSliderRotation(float dt) {
     if (!CanvasRotate::getSetting<bool, "rotate-slider-thumb">()) return;
-    if (!m_editorUI->m_positionSlider) return;
-    if (!m_editorUI->m_positionSlider->getThumb()) return;
+    if (!m_positionSlider) return;
+    if (!m_positionSlider->getThumb()) return;
 
-    m_editorUI->m_positionSlider->getThumb()->setRotation(m_gameState.m_cameraAngle);
+    m_positionSlider->getThumb()->setRotation(m_editorLayer->m_gameState.m_cameraAngle);
 }
 
 GameObject* CREditorUI::createObject(int objectID, CCPoint position) {
     auto ret = EditorUI::createObject(objectID, position);
-    auto fields = m_fields.self();
     auto module = CanvasRotate::get();
-    if (!fields->m_editorLoaded || fields->m_blockCreateRotate) return ret;
+    if (!module->m_editorLoaded || module->m_blockCreateRotate) return ret;
     
     if (ret) {
         int rot = static_cast<int>(std::round(m_editorLayer->m_gameState.m_cameraAngle));

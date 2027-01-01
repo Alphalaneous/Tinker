@@ -211,6 +211,8 @@ class $modify(GLevelEditorLayer, LevelEditorLayer) {
 class $modify(GEditorUI, EditorUI) {
     $registerHooks(Gizmos)
 
+    void onNewCustomItem(cocos2d::CCObject* sender);
+    void clickOnPosition(cocos2d::CCPoint position);
     void placeGizmo();
     bool init(LevelEditorLayer* editorLayer);
     void editObject(cocos2d::CCObject* sender);

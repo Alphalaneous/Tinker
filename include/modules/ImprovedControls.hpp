@@ -17,14 +17,12 @@ class $module(ImprovedControls) {
     static int getPrecisionFromFloat(float value);
 
     bool onSettingChanged(std::string_view key, const matjson::Value& value);
+
+    bool m_lockPosition = false;
 };
 
 class $modify(ICEditorUI, EditorUI) {
     $registerHooks(ImprovedControls)
-
-    struct Fields {
-        bool m_lockPosition = false;
-    };
 
     void activateTransformControl(cocos2d::CCObject* sender);
     void activateScaleControl(cocos2d::CCObject* sender);

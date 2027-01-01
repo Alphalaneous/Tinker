@@ -1,12 +1,14 @@
 #include "modules/Gizmos/Gizmos.hpp"
-#include "InputsHandler.hpp"
+#include <Geode/binding/EditorUI.hpp>
 #include <Geode/binding/LevelEditorLayer.hpp>
 #include <alphalaneous.alphas-ui-pack/API.hpp>
 #include <alphalaneous.level-storage-api/LevelStorageAPI.hpp>
 #include <Geode/utils/base64.hpp>
 #include <matjson.hpp>
+#include "Geode/platform/windows.hpp"
 #include "modules/Gizmos/ColorChannelGizmo.hpp"
 #include "modules/Gizmos/TestGizmo.hpp"
+#include "modules/QuickExtras.hpp"
 #include "nodes/LabelledToggle.hpp"
 #include "utils/Constants.hpp"
 #include "utils/UI.hpp"
@@ -346,7 +348,14 @@ void GCCTouchDispatcher::addTargetedDelegate(CCTouchDelegate* delegate, int prio
 }
 
 // evil I know
-void GCCTouchDispatcher::touches(CCSet* touches, CCEvent* event, unsigned int index) {        
+void GCCTouchDispatcher::touches(CCSet* touches, CCEvent* event, unsigned int index) {
+    auto editor = LevelEditorLayer::get();
+
+    if (!editor) {
+        CCTouchDispatcher::touches(touches, event, index);
+        Gizmos::get()->m_removedDelegates.clear();
+        return;
+    }
     auto handlersToReadd = CCArray::create();
 
     auto handlers = m_pTargetedHandlers->asExt<CCTargetedTouchHandler>();
@@ -357,10 +366,9 @@ void GCCTouchDispatcher::touches(CCSet* touches, CCEvent* event, unsigned int in
         auto gizmo = node->getParentByType<Gizmo>();
         if (!gizmo) continue;
 
-        bool playing = LevelEditorLayer::get()->m_playbackMode == PlaybackMode::Playing;
+        bool playing = editor->m_playbackMode == PlaybackMode::Playing;
 
-        auto editor = LevelEditorLayer::get();
-        if (!editor->validGroup(gizmo, false) || (playing && !gizmo->isInteractiveDuringPlaytest())) {
+        if (!editor->validGroup(gizmo, false) || (playing && (!gizmo->isInteractiveDuringPlaytest() || !gizmo->isVisibleDuringPlaytest())) || gizmo->m_isHide) {
             auto claimedTouches = handlers[i]->getClaimedTouches();
             if (claimedTouches) {
                 for (auto claimed : *claimedTouches->m_pSet) {
@@ -400,13 +408,15 @@ bool GLevelEditorLayer::saveLevel() {
     }
 
     std::vector<std::string> arr{};
+    arr.reserve(gizmos.size());
+
     for (const auto& gizmo : gizmos) {
         auto origID = gizmo->m_objectID;
         gizmo->m_objectID = 0;
         auto save = gizmo->getSaveString(this);
-        auto saveView = std::string_view(save);
+        save.erase(0, 4);
 
-        arr.push_back(std::string(saveView.substr(4)));
+        arr.push_back(std::move(save));
         gizmo->m_objectID = origID;
     }
 
@@ -422,21 +432,24 @@ bool GLevelEditorLayer::saveLevel() {
 void GLevelEditorLayer::createObjectsFromSetup(std::string& setup) {
     auto saved = Gizmos::getSaved<Save::Level, matjson::Value, "gizmos">();
     auto arrRes = saved.asArray();
-    StringBuffer<> strBuffer{};
-    
-    if (arrRes) {
-        auto arr = arrRes.unwrap();
+    if (!arrRes) {
+        LevelEditorLayer::createObjectsFromSetup(setup);
+        return;
+    }
+
+    const auto& arr = arrRes.unwrap();
+    if (!arr.empty()) {
+        setup.reserve(setup.size() + arr.size() * 32);
+
         for (const auto& val : arr) {
             auto strRes = val.asString();
-            if (strRes) {
-                strBuffer.append("1,{},{};", Gizmos::get()->getUnusedID(), strRes.unwrap());
-            }
+            if (!strRes) continue;
+
+            fmt::format_to(std::back_inserter(setup), "1,{},{};", Gizmos::get()->getUnusedID(), strRes.unwrap());
         }
     }
 
-    // android sucks
-    std::string newSetup = fmt::format("{}{}", setup, strBuffer);
-    LevelEditorLayer::createObjectsFromSetup(newSetup);
+    LevelEditorLayer::createObjectsFromSetup(setup);
 }
 
 bool GLevelEditorLayer::init(GJGameLevel* level, bool noUI) {
@@ -488,6 +501,8 @@ bool GEditorUI::init(LevelEditorLayer* editorLayer) {
                 }
             }
         }
+
+        if (gizmos.empty()) return;
         
         bool matchesSize = !m_selectedObject && m_selectedObjects->count() == gizmos.size();
 
@@ -561,6 +576,35 @@ void GEditorUI::editObjectSpecial(int type) {
     }
     
     EditorUI::editObjectSpecial(type);
+}
+
+void GEditorUI::onNewCustomItem(cocos2d::CCObject* sender) {
+    if (typeinfo_cast<Gizmo*>(m_selectedObject)) return;
+
+    auto selected = m_selectedObjects;
+
+    m_selectedObjects = m_selectedObjects->shallowCopy();
+    for (int i = m_selectedObjects->count() - 1; i >= 0; i--) {
+        auto obj = m_selectedObjects->asExt()[i];
+        if (typeinfo_cast<Gizmo*>(obj)) {
+            m_selectedObjects->removeObjectAtIndex(i);
+        }
+    }
+
+    EditorUI::onNewCustomItem(sender);
+    
+    m_selectedObjects = selected;
+}
+
+void GEditorUI::clickOnPosition(cocos2d::CCPoint position) {
+    if (m_selectedMode == 2 && m_selectedObjectIndex == 0 && !m_swipeEnabled) {
+        if (position.y < m_toolbarHeight) return;
+        auto pos = m_editorLayer->m_objectLayer->convertToNodeSpace(position);
+        auto object = m_editorLayer->objectAtPosition(pos);
+        if (typeinfo_cast<Gizmo*>(object)) return;
+    }
+    
+    EditorUI::clickOnPosition(position);
 }
 
 namespace tinker::ui {

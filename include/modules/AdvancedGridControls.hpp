@@ -99,16 +99,14 @@ class $module(AdvancedGridControls) {
     bool m_updatingGridSize = false;
     bool m_getOrigOffset = false;
     geode::Hook* m_offsetForKeyHook = nullptr;
+
+    bool m_regularLimited = false;
 };
 
 cocos2d::CCPoint offsetForKey_h(int id);
 
 class $modify(AGCEditorUI, EditorUI) {
     $registerHooks(AdvancedGridControls)
-
-    struct Fields {
-        bool m_regularLimited = false;
-    };
 
     void toggleWindow(int windowID);
     bool handleAction(int action, bool down, double timestamp);

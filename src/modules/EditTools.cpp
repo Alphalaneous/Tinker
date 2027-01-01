@@ -18,25 +18,23 @@ void EditTools::onEditor() {
 
     auto editor = static_cast<ETEditorUI*>(getEditor());
 
-    auto fields = editor->m_fields.self();
-
-    fields->m_centerObjectButton = alpha::editor_tabs::createEditButton(CCSprite::create("center-object.png"_spr), 1, [this, editor] (auto sender) {
+    m_centerObjectButton = alpha::editor_tabs::createEditButton(CCSprite::create("center-object.png"_spr), 1, [this, editor] (auto sender) {
         editor->onCenterObjects();
     });
-    fields->m_centerObjectButton->setID("center-objects"_spr);
-    node->addItem(fields->m_centerObjectButton);
+    m_centerObjectButton->setID("center-objects"_spr);
+    node->addItem(m_centerObjectButton);
 
-    fields->m_centerCameraButton = alpha::editor_tabs::createEditButton(CCSprite::create("center-camera.png"_spr), 1, [this, editor] (auto sender) {
+    m_centerCameraButton = alpha::editor_tabs::createEditButton(CCSprite::create("center-camera.png"_spr), 1, [this, editor] (auto sender) {
         editor->onCenterCamera();
     });
-    fields->m_centerCameraButton->setID("center-camera"_spr);
-    node->addItem(fields->m_centerCameraButton);
+    m_centerCameraButton->setID("center-camera"_spr);
+    node->addItem(m_centerCameraButton);
 
-    fields->m_lockFlipPosButton = alpha::editor_tabs::createEditButton(CCSprite::create("flip-position-lock.png"_spr), 1, [this, editor] (auto sender) {
+    m_lockFlipPosButton = alpha::editor_tabs::createEditButton(CCSprite::create("flip-position-lock.png"_spr), 1, [this, editor] (auto sender) {
         editor->onLockFlipPos();
     });
-    fields->m_lockFlipPosButton->setID("lock-flip-pos"_spr);
-    node->addItem(fields->m_lockFlipPosButton);
+    m_lockFlipPosButton->setID("lock-flip-pos"_spr);
+    node->addItem(m_lockFlipPosButton);
 
     addEventListener(KeybindSettingPressedEvent(Mod::get(), "EditTools-camera-to-object-keybind"), [this, editor] (Keybind const& keybind, bool down, bool repeat, double timestamp) {
         if (down & !repeat) {
@@ -53,27 +51,27 @@ void EditTools::onEditor() {
 
 void ETEditorUI::updateButtons() {
     EditorUI::updateButtons();
-    auto fields = m_fields.self();
-    if (!fields->m_centerObjectButton || !fields->m_centerCameraButton) return;
+    auto module = EditTools::get();
+    if (!module->m_centerObjectButton || !module->m_centerCameraButton) return;
 
     if (m_selectedObject || (m_selectedObjects && m_selectedObjects->count() > 0)) {
-        setButtonColor(fields->m_centerObjectButton, {255, 255, 255});
-        setButtonColor(fields->m_centerCameraButton, {255, 255, 255});
+        setButtonColor(module->m_centerObjectButton, {255, 255, 255});
+        setButtonColor(module->m_centerCameraButton, {255, 255, 255});
 
-        fields->m_centerObjectButton->setEnabled(true);
-        fields->m_centerCameraButton->setEnabled(true);
+        module->m_centerObjectButton->setEnabled(true);
+        module->m_centerCameraButton->setEnabled(true);
     }
     else {
-        setButtonColor(fields->m_centerObjectButton, {166, 166, 166});
-        setButtonColor(fields->m_centerCameraButton, {166, 166, 166});
+        setButtonColor(module->m_centerObjectButton, {166, 166, 166});
+        setButtonColor(module->m_centerCameraButton, {166, 166, 166});
 
-        fields->m_centerObjectButton->setEnabled(false);
-        fields->m_centerCameraButton->setEnabled(false);
+        module->m_centerObjectButton->setEnabled(false);
+        module->m_centerCameraButton->setEnabled(false);
     }
 
-    auto bg = fields->m_flipPosLocked ? "GJ_button_02.png" : "GJ_button_01.png";
+    auto bg = module->m_flipPosLocked ? "GJ_button_02.png" : "GJ_button_01.png";
 
-    auto btnSpr = fields->m_lockFlipPosButton->getChildByType<ButtonSprite*>(0);
+    auto btnSpr = module->m_lockFlipPosButton->getChildByType<ButtonSprite*>(0);
     btnSpr->updateBGImage(bg);
 }
 
@@ -186,11 +184,11 @@ void ETEditorUI::moveObjects(CCArray* objects, cocos2d::CCPoint deltaPos) {
     for (auto object : objects->asExt<GameObject>()) {
         CCPoint limitedPos;
         if (AdvancedGridControls::isEnabled()) {
-            auto editor = static_cast<AGCEditorUI*>(EditorUI::get());
-            auto fields = editor->m_fields.self();
-            fields->m_regularLimited = true;
+            auto module = AdvancedGridControls::get();
+
+            module->m_regularLimited = true;
             limitedPos = getLimitedPosition(object->getPosition() + deltaPos);
-            fields->m_regularLimited = false;
+            module->m_regularLimited = false;
         }
         else {
             limitedPos = getLimitedPosition(object->getPosition() + deltaPos);
@@ -255,28 +253,28 @@ void ETEditorUI::onCenterCamera() {
 }
 
 void ETEditorUI::transformObjectCall(EditCommand command) {
-    auto fields = m_fields.self();
-    if (!fields->m_flipPosLocked) {
+    auto module = EditTools::get();
+    if (!module->m_flipPosLocked) {
         EditorUI::transformObjectCall(command);
         return;
     }
     if (command == EditCommand::FlipX || command == EditCommand::FlipY) {
-        fields->m_isFlipping = true;
+        module->m_isFlipping = true;
     }
     EditorUI::transformObjectCall(command);
-    fields->m_isFlipping = false;
+    module->m_isFlipping = false;
 }
 
 void ETEditorUI::moveObject(GameObject* object, cocos2d::CCPoint offset) {
-    auto fields = m_fields.self();
-    if (fields->m_flipPosLocked && fields->m_isFlipping) return;
+    auto module = EditTools::get();
+    if (module->m_flipPosLocked && module->m_isFlipping) return;
 
     EditorUI::moveObject(object, offset);
 }
 
 void ETEditorUI::onLockFlipPos() {
-    auto fields = m_fields.self();
-    fields->m_flipPosLocked = !fields->m_flipPosLocked;
+    auto module = EditTools::get();
+    module->m_flipPosLocked = !module->m_flipPosLocked;
     
     updateButtons();
 }

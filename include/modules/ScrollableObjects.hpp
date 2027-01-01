@@ -8,9 +8,6 @@
 #include <alphalaneous.editortab_api/api/Tab.hpp>
 
 class $module(ScrollableObjects) {
-    bool m_callbacksAdded = false;
-    bool m_speedModifierHeld = false;
-
     void onEditor();
     bool tryScroll(float y);
     bool canHover();
@@ -22,17 +19,16 @@ class $module(ScrollableObjects) {
     struct ScrollableObjectsToggledEvent final : geode::Event<ScrollableObjectsToggledEvent, bool(bool state)> {
         using Event::Event;
     };
+
+    bool m_speedModifierHeld = false;
+    geode::Ref<cocos2d::CCNode> m_groupsGotoMenu = nullptr;
+    geode::Ref<cocos2d::CCNode> m_groupsTogglesMenu = nullptr;
+    geode::Ref<CCMenuItemSpriteExtra> m_groupsGotoObjectsButton = nullptr;
+    geode::Ref<CCMenuItemSpriteExtra> m_groupsTogglesButton = nullptr;
 };
 
 class $modify(SOEditorUI, EditorUI) {
     $registerHooks(ScrollableObjects)
-
-    struct Fields {
-        geode::Ref<CCNode> m_groupsGotoMenu = nullptr;
-        geode::Ref<CCNode> m_groupsTogglesMenu = nullptr;
-        geode::Ref<CCMenuItemSpriteExtra> m_groupsGotoObjectsButton = nullptr;
-        geode::Ref<CCMenuItemSpriteExtra> m_groupsTogglesButton = nullptr;
-    };
 
     bool init(LevelEditorLayer* editorLayer);
     void addInitializedEvent();

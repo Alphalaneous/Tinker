@@ -177,7 +177,7 @@ bool AdvancedGridSettingsLayer::init() {
 
     if (!EditorWindowPopup::initWindow(EditorUI::get(), size.width, size.height, 4, 0)) return false;
 
-    auto control = AdvancedGridControls::get();
+    auto module = AdvancedGridControls::get();
 
     m_contentContainer = CCNode::create();
     m_contentContainer->setAnchorPoint({0.5f, 0.5f});
@@ -224,10 +224,10 @@ bool AdvancedGridSettingsLayer::init() {
 
     m_contentMenu->addChild(info);
 
-    m_clearBtn = CCMenuItemExt::createSpriteExtraWithFrameName("GJ_trashBtn_001.png", 0.5f, [this, control] (auto sender) {
+    m_clearBtn = CCMenuItemExt::createSpriteExtraWithFrameName("GJ_trashBtn_001.png", 0.5f, [this, module] (auto sender) {
         if (m_page == 0) {
-            control->m_gridX = 30.f;
-            control->m_gridY = 30.f;
+            module->m_gridX = 30.f;
+            module->m_gridY = 30.f;
 
             AdvancedGridControls::setSaved<Save::Level, "size">(30.f);
             AdvancedGridControls::setSaved<Save::Level, "size-x">(30.f);
@@ -238,8 +238,8 @@ bool AdvancedGridSettingsLayer::init() {
             m_sizeYContainer->setValue(30.f);
         }
         else if (m_page == 1) {
-            control->setSaved<Save::Level, "offset-x">(0.f);
-            control->setSaved<Save::Level, "offset-y">(0.f);
+            module->setSaved<Save::Level, "offset-x">(0.f);
+            module->setSaved<Save::Level, "offset-y">(0.f);
 
             m_offsetXContainer->setValue(0.f);
             m_offsetYContainer->setValue(0.f);
@@ -256,9 +256,9 @@ bool AdvancedGridSettingsLayer::init() {
 
     m_background->addChild(m_enabledLabel);
 
-    m_enabledCheckbox = CCMenuItemExt::createTogglerWithStandardSprites(0.75f, [control] (CCMenuItemToggler* toggler) {
+    m_enabledCheckbox = CCMenuItemExt::createTogglerWithStandardSprites(0.75f, [module] (CCMenuItemToggler* toggler) {
         AdvancedGridControls::setSaved<Save::Level, "enabled">(!toggler->isOn());
-        control->updateGrid();
+        module->updateGrid();
     });
 
     auto enabled = AdvancedGridControls::getSaved<Save::Level, bool, "enabled">();
@@ -269,11 +269,11 @@ bool AdvancedGridSettingsLayer::init() {
     setupSizePage();
     setupOffsetPage();
 
-    m_xyModeCheckbox = CCMenuItemExt::createTogglerWithStandardSprites(0.7f, [this, control] (CCMenuItemToggler* toggler) {
+    m_xyModeCheckbox = CCMenuItemExt::createTogglerWithStandardSprites(0.7f, [this, module] (CCMenuItemToggler* toggler) {
         AdvancedGridControls::setSaved<Save::Level, "separate-xy">(!toggler->isOn());
         
         updateMode();
-        control->updateGrid();
+        module->updateGrid();
     });
 
     auto xyModeEnabled = AdvancedGridControls::getSaved<Save::Level, bool, "separate-xy">();
@@ -290,10 +290,10 @@ bool AdvancedGridSettingsLayer::init() {
 
     m_contentContainer->addChild(xyModeLabel);
 
-    m_scaleCheckbox = CCMenuItemExt::createTogglerWithStandardSprites(0.7f, [this, control] (CCMenuItemToggler* toggler) {
+    m_scaleCheckbox = CCMenuItemExt::createTogglerWithStandardSprites(0.7f, [this, module] (CCMenuItemToggler* toggler) {
         AdvancedGridControls::setSaved<Save::Level, "scale-objects">(!toggler->isOn());
 
-        control->updateGrid();
+        module->updateGrid();
     });
 
     auto scaleEnabled = AdvancedGridControls::getSaved<Save::Level, bool, "scale-objects">();
@@ -602,8 +602,6 @@ void AdvancedGridControls::alignGridToObject() {
     auto editor = getEditor();
     if (!editor->m_selectedObject) return;
 
-    auto control = AdvancedGridControls::get();
-
     setSaved<Save::Level, "offset-x">(0.f);
     setSaved<Save::Level, "offset-y">(0.f);
 
@@ -721,11 +719,11 @@ float AdvancedGridControls::getGridMultiplierY() {
 cocos2d::CCPoint offsetForKey_h(int id) {
     auto ret = ::offsetForKey(id);
 
-    auto control = AdvancedGridControls::get();
-    if (control->m_getOrigOffset) return ret;
+    auto module = AdvancedGridControls::get();
+    if (module->m_getOrigOffset) return ret;
 
-    auto multX = control->getGridMultiplierX();
-    auto multY = control->getGridMultiplierY();
+    auto multX = module->getGridMultiplierX();
+    auto multY = module->getGridMultiplierY();
 
     ret.x *= multX;
     ret.y *= multY;
@@ -754,7 +752,7 @@ bool AGCEditorUI::handleAction(int action, bool down, double timestamp) {
 
     auto ret = EditorUI::handleAction(action, down, timestamp);
     if (down && ret) {
-        auto control = AdvancedGridControls::get();
+        auto module = AdvancedGridControls::get();
 
         switch (action) {
             case 20118: 
@@ -770,8 +768,8 @@ bool AGCEditorUI::handleAction(int action, bool down, double timestamp) {
                 break;
             }
         }
-        control->updateGrid();
-        control->updateWindow();
+        module->updateGrid();
+        module->updateWindow();
     }
 
     m_customGridSize = 30.f;
@@ -818,8 +816,8 @@ cocos2d::CCPoint AGCEditorUI::getLimitedPosition(cocos2d::CCPoint position) {
         return EditorUI::getLimitedPosition(position);
     }
 
-    auto fields = editor->m_fields.self();
-    if (fields->m_regularLimited) {
+    auto module = AdvancedGridControls::get();
+    if (module->m_regularLimited) {
         return EditorUI::getLimitedPosition(position);
     }
 
@@ -830,28 +828,26 @@ cocos2d::CCPoint AGCEditorUI::getLimitedPosition(cocos2d::CCPoint position) {
     auto size = editor->m_editorLayer->m_drawGridLayer->m_gridSize;
     auto oldPoint = (position / size - CCPoint{0.5f, 0.5f}) * size;
 
-    auto control = AdvancedGridControls::get();
-
     float mult = editor->getGridMultiplier();
     
-    float sizeX = control->m_gridX * mult;
-    float sizeY = control->m_gridY * mult;
+    float sizeX = module->m_gridX * mult;
+    float sizeY = module->m_gridY * mult;
 
-    auto xVal = std::floor((oldPoint.x - control->m_offsetX) / sizeX);
-    auto yVal = std::floor((oldPoint.y - control->m_offsetY - 90.f) / sizeY);
+    auto xVal = std::floor((oldPoint.x - module->m_offsetX) / sizeX);
+    auto yVal = std::floor((oldPoint.y - module->m_offsetY - 90.f) / sizeY);
 
-    return EditorUI::getLimitedPosition(CCPoint{(xVal + 0.5f) * sizeX + control->m_offsetX, (yVal + 0.5f) * sizeY + control->m_offsetY + 90.f});
+    return EditorUI::getLimitedPosition(CCPoint{(xVal + 0.5f) * sizeX + module->m_offsetX, (yVal + 0.5f) * sizeY + module->m_offsetY + 90.f});
 }
 
 void AGCEditorUI::moveObject(GameObject* object, cocos2d::CCPoint offset) {
-    auto fields = m_fields.self();
-    fields->m_regularLimited = true;
+    auto module = AdvancedGridControls::get();
+    module->m_regularLimited = true;
     EditorUI::moveObject(object, offset);
-    fields->m_regularLimited = false;
+    module->m_regularLimited = false;
 }
 
 cocos2d::CCPoint AGCEditorUI::moveForCommand(EditCommand command) {
-    auto control = AdvancedGridControls::get();
+    auto module = AdvancedGridControls::get();
 
     auto ret = EditorUI::moveForCommand(command);
 
@@ -882,7 +878,7 @@ cocos2d::CCPoint AGCEditorUI::moveForCommand(EditCommand command) {
     ret *= 100;
     
     float mult = getGridMultiplier();
-    return CCPoint{control->m_gridX * mult * ret.x, control->m_gridY * mult * ret.y};
+    return CCPoint{module->m_gridX * mult * ret.x, module->m_gridY * mult * ret.y};
 }
 
 float AGCEditorUI::getGridMultiplier() {
@@ -915,30 +911,30 @@ void AGCEditorUI::updateGridNodeSize() {
     auto grid = static_cast<alpha::grid::Grid*>(dgl->getChildByID("alphalaneous.good_grid/grid"));
     if (!grid) return;
     
-    auto control = AdvancedGridControls::get();
+    auto module = AdvancedGridControls::get();
 
     float mult = getGridMultiplier();
 
-    grid->overrideGridSize(CCSize{control->m_gridX * mult, control->m_gridY * mult});
+    grid->overrideGridSize(CCSize{module->m_gridX * mult, module->m_gridY * mult});
     dgl->m_gridSize = 0.01f;
 
-    if (control->m_updatingGridSize) return; 
-    control->updateWindow();
+    if (module->m_updatingGridSize) return; 
+    module->updateWindow();
 }
 
 cocos2d::CCPoint AGCGJTransformControl::snapToGrid(cocos2d::CCPoint position, bool anchor) {
     auto space = anchor ? this : m_mainNodeParent;
     auto ui = m_delegate->getUI();
-    auto control = AdvancedGridControls::get();
+    auto module = AdvancedGridControls::get();
 
     auto objectLayer = ui->m_editorLayer->m_objectLayer;
     auto local = objectLayer->convertToNodeSpace(space->convertToWorldSpace(position));
 
-    float gridX = control->m_gridX;
-    float gridY = control->m_gridY;
+    float gridX = module->m_gridX;
+    float gridY = module->m_gridY;
 
-    float offsetX = std::fmod(control->m_offsetX, gridX);
-    float offsetY = std::fmod(90.f + control->m_offsetY, gridY);
+    float offsetX = std::fmod(module->m_offsetX, gridX);
+    float offsetY = std::fmod(90.f + module->m_offsetY, gridY);
 
     float reachX = std::min(5.f, gridX * 0.1f);
     float reachY = std::min(5.f, gridY * 0.1f);

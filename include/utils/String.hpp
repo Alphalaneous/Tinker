@@ -7,10 +7,10 @@ namespace tinker::utils::string {
 template <geode::utils::string::ConstexprString A, geode::utils::string::ConstexprString B>
 consteval auto concat2() {
     geode::utils::string::ConstexprString<> out{};
-    for (size_t i = 0; i < A.size(); ++i) {
+    for (size_t i = 0; i < A.size(); i++) {
         out.push(A.data()[i]);
     }
-    for (size_t i = 0; i < B.size(); ++i) {
+    for (size_t i = 0; i < B.size(); i++) {
         out.push(B.data()[i]);
     }
     return out;
@@ -31,7 +31,7 @@ constexpr bool equals() {
     if (a.size() != b.size()) {
         return false;
     }
-    for (std::size_t i = 0; i < a.size(); ++i) {
+    for (size_t i = 0; i < a.size(); i++) {
         if (a.data()[i] != b.data()[i]) {
             return false;
         }

@@ -14,12 +14,8 @@
 #include <memory>
 
 template <size_t S>
-constexpr bool operator==(
-    geode::utils::string::ConstexprString<S> const& a,
-    std::string_view b
-) {
-    return a.size() == b.size() &&
-           std::equal(a.begin(), a.end(), b.begin());
+constexpr bool operator==(geode::utils::string::ConstexprString<S> const& a, std::string_view b) {
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin());
 }
 
 enum class Save {

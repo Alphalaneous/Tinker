@@ -8,22 +8,26 @@ bool EditorTouchFix::onToggled(bool state) {
 
 bool ETFEditorUI::ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) {
     auto ret = EditorUI::ccTouchBegan(touch, event);
-    m_fields->m_touches.insert(touch);
+    auto module = EditorTouchFix::get();
+
+    module->m_touches.insert(touch);
     return ret;
 }
 
 void ETFEditorUI::ccTouchMoved(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) {
     EditorUI::ccTouchMoved(touch, event);
-    m_fields->m_touches.insert(touch);
+    auto module = EditorTouchFix::get();
+
+    module->m_touches.insert(touch);
 }
 
 void ETFEditorUI::onPlaytest(cocos2d::CCObject* sender) {
-    auto fields = m_fields.self();
-    for (const auto& touch : fields->m_touches) {
+    auto module = EditorTouchFix::get();
+    for (const auto& touch : module->m_touches) {
         ccTouchCancelled(touch, nullptr);
     }
 
-    fields->m_touches.clear();
+    module->m_touches.clear();
 
     EditorUI::onPlaytest(sender);
 }

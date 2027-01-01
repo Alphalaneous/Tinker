@@ -2,7 +2,6 @@
 
 #include "module/Module.hpp"
 #include <Geode/modify/EditorUI.hpp>
-#include <Geode/modify/LevelEditorLayer.hpp>
 
 namespace tinker::ui {
     class ColorVisualButton;
@@ -20,6 +19,6 @@ class $module(LiveColors) {
     void updateUI(float scale);
 };
 
-class $modify(LCLevelEditorLayer, LevelEditorLayer) {
+class $modify(LCEditorUI, EditorUI) {
 	void checkColors(float dt);
 };

@@ -6,23 +6,20 @@
 using namespace geode::prelude;
 
 bool RotationControl::onSettingChanged(std::string_view key, const matjson::Value& value) {
-    auto editor = static_cast<RCEditorUI*>(getEditor());
     auto state = value.asBool().unwrapOrDefault();
 
-    auto rotationControl = editor->m_fields->m_rotationXYControls;
-
     if (key == "use-refresh-button") {
-        rotationControl->updateUI(state);
+        m_rotationXYControls->updateUI(state);
         return true;
     }
     if (key == "show-controls") {
-        rotationControl->updateUI(state);
+        m_rotationXYControls->updateUI(state);
         return true;
     }
     if (key == "follow-ui-scale") {
         float controlScale = RotationControl::getSetting<float, "control-scale">();
 
-        rotationControl->updateScale(state, controlScale);
+        m_rotationXYControls->updateScale(state, controlScale);
         return true;
     }
     if (key == "scroll-inputs") {
@@ -32,7 +29,7 @@ bool RotationControl::onSettingChanged(std::string_view key, const matjson::Valu
         bool followUIScale = RotationControl::getSetting<bool, "follow-ui-scale">();
         float controlScale = value.asFloat().unwrapOrDefault();
 
-        rotationControl->updateScale(followUIScale, controlScale);
+        m_rotationXYControls->updateScale(followUIScale, controlScale);
         return true;
     }
     if (key == "high-precision-inputs") {
@@ -53,31 +50,30 @@ void RotationControl::onEditor() {
     if (!node) return;
 
     auto editorUI = static_cast<RCEditorUI*>(getEditor());
-    auto fields = editorUI->m_fields.self();
 
-    fields->m_rotationXYControlsButton = alpha::editor_tabs::createEditButton(CCSprite::create("rotate-xy.png"_spr), 1, [this, editorUI] (auto sender) {
+    m_rotationXYControlsButton = alpha::editor_tabs::createEditButton(CCSprite::create("rotate-xy.png"_spr), 1, [this, editorUI] (auto sender) {
         editorUI->activateRotationXYControl();
     });
-    fields->m_rotationXYControlsButton->setID("rotation-xy-toggle"_spr);
+    m_rotationXYControlsButton->setID("rotation-xy-toggle"_spr);
 
     auto warp = node->findItemByID("warp-button");
 
-    node->insertItemAfter(fields->m_rotationXYControlsButton, warp);
+    node->insertItemAfter(m_rotationXYControlsButton, warp);
 
-    fields->m_rotationXYControls = XYRotationControl::create();
-    fields->m_rotationXYControls->setVisible(false);
+    m_rotationXYControls = XYRotationControl::create();
+    m_rotationXYControls->setVisible(false);
 
-    editorUI->m_editorLayer->m_objectLayer->addChild(fields->m_rotationXYControls);
+    editorUI->m_editorLayer->m_objectLayer->addChild(m_rotationXYControls);
 
-    addEventListener(ObjectMovedEvent(), [editorUI, fields] {
+    addEventListener(ObjectMovedEvent(), [editorUI] {
         if (!editorUI->m_selectedObject && (editorUI->m_selectedObjects && editorUI->m_selectedObjects->count() == 0)) {
             editorUI->deactivateRotationXYControl();
         }
     });
 
-    addEventListener("show-controls-keybind", KeybindSettingPressedEvent(Mod::get(), "RotationControl-show-controls"), [this, editorUI, fields] (Keybind const& keybind, bool down, bool repeat, double timestamp) {
+    addEventListener("show-controls-keybind", KeybindSettingPressedEvent(Mod::get(), "RotationControl-show-controls"), [this, editorUI] (Keybind const& keybind, bool down, bool repeat, double timestamp) {
         if (down && !repeat) {
-            if (fields->m_rotationXYControls->isVisible()) {
+            if (m_rotationXYControls->isVisible()) {
                 editorUI->deactivateRotationXYControl();
             }
             else {
@@ -88,8 +84,7 @@ void RotationControl::onEditor() {
 }
 
 int RotationControl::getPrecision() {
-    auto editorUI = static_cast<RCEditorUI*>(getEditor());
-    return editorUI->m_fields->m_rotationXYControls->getPrecision();
+    return m_rotationXYControls->getPrecision();
 }
 
 void RotationControl::resetModifiers() {
@@ -98,12 +93,12 @@ void RotationControl::resetModifiers() {
 }
 
 void RCEditorUI::resetModifiers() {
-    auto fields = m_fields.self();
-    fields->m_rotationXYControls->handleModifier(geode::KeyboardModifier{});
+    auto module = RotationControl::get();
+    module->m_rotationXYControls->handleModifier(geode::KeyboardModifier{});
 }
 
 void RCEditorUI::activateRotationXYControl() {
-    auto fields = m_fields.self();
+    auto module = RotationControl::get();
 
     if (m_selectedObjects->count() == 0 && !m_selectedObject) return;
 
@@ -111,12 +106,12 @@ void RCEditorUI::activateRotationXYControl() {
     deactivateScaleControl();
     deactivateRotationControl();
     
-    if (fields->m_rotationXYControls->isVisible()) {
+    if (module->m_rotationXYControls->isVisible()) {
         deactivateRotationXYControl();
         return;
     }
 
-    if (fields->m_rotationXYControls->isVisible() && !m_canActivateControls) return;
+    if (module->m_rotationXYControls->isVisible() && !m_canActivateControls) return;
 
     if (m_selectedObject) {
         if (m_selectedObject->m_objectType == GameObjectType::Solid) return;
@@ -133,39 +128,39 @@ void RCEditorUI::activateRotationXYControl() {
 
     m_canActivateControls = false;
     
-    if (fields->m_rotationXYControlsButton) {
-        auto btnSprite = fields->m_rotationXYControlsButton->getChildByType<ButtonSprite>();
+    if (module->m_rotationXYControlsButton) {
+        auto btnSprite = module->m_rotationXYControlsButton->getChildByType<ButtonSprite>();
         if (btnSprite) btnSprite->setColor({166, 166, 166});
     }
 
     m_pivotPoint = getSelectionCenter();
     
-    fields->m_rotationXYControls->setPosition(m_pivotPoint);
-    fields->m_rotationXYControls->setScale(1.f / m_editorLayer->m_objectLayer->getScale());
-    fields->m_rotationXYControls->setVisible(true);
+    module->m_rotationXYControls->setPosition(m_pivotPoint);
+    module->m_rotationXYControls->setScale(1.f / m_editorLayer->m_objectLayer->getScale());
+    module->m_rotationXYControls->setVisible(true);
 
     updateRotationXYControl();
 }
 
 void RCEditorUI::deactivateRotationXYControl() {
-    auto fields = m_fields.self();
-    if (!fields->m_rotationXYControls) return;
+    auto module = RotationControl::get();
+    if (!module->m_rotationXYControls) return;
     
-    if (fields->m_rotationXYControls->isVisible()) {
-        fields->m_rotationXYControls->setVisible(false);
-        fields->m_rotationXYControls->unfocus();
+    if (module->m_rotationXYControls->isVisible()) {
+        module->m_rotationXYControls->setVisible(false);
+        module->m_rotationXYControls->unfocus();
     }
-    if (fields->m_rotationXYControlsButton) {
-        auto btnSprite = fields->m_rotationXYControlsButton->getChildByType<ButtonSprite>(0);
+    if (module->m_rotationXYControlsButton) {
+        auto btnSprite = module->m_rotationXYControlsButton->getChildByType<ButtonSprite>(0);
         if (btnSprite) btnSprite->setColor({255, 255, 255});
     }
 }
 
 void RCEditorUI::updateRotationXYControl() {
-    auto fields = m_fields.self();
-    if (!fields->m_rotationXYControls->isVisible()) return;
+    auto module = RotationControl::get();
+    if (!module->m_rotationXYControls->isVisible()) return;
 
-    auto control = fields->m_rotationXYControls;
+    auto control = module->m_rotationXYControls;
     control->loadValues(m_selectedObject, m_selectedObjects, m_objectEditorStates);
 }
 
@@ -189,10 +184,10 @@ CCPoint RCEditorUI::getSelectionCenter() {
 
 void RCEditorUI::updateButtons() {
     EditorUI::updateButtons();
-    auto fields = m_fields.self();
+    auto module = RotationControl::get();
 
-    if (fields->m_rotationXYControls) {
-        fields->m_rotationXYControls->setPosition(getSelectionCenter());
+    if (module->m_rotationXYControls) {
+        module->m_rotationXYControls->setPosition(getSelectionCenter());
 
         if (!m_selectedObject && (m_selectedObjects && m_selectedObjects->count() == 0)) {
             deactivateRotationXYControl();

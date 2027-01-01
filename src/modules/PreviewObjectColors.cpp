@@ -16,21 +16,22 @@ bool PreviewObjectColors::onToggled(bool state) {
         onEditor();
     }
     else {
-        auto fields = static_cast<POCEditorUI*>(getEditor())->m_fields.self();
+        auto editor = getEditor();
+
         if (m_buttonContainer) {
-            getEditor()->m_uiItems->removeObject(m_buttonContainer);
+            editor->m_uiItems->removeObject(m_buttonContainer);
             m_buttonContainer->removeFromParent();
             m_buttonContainer = nullptr;
         }
 
-        fields->m_defaultObject->m_baseColor->m_colorID = 0;
-        fields->m_defaultObject->m_detailColor->m_colorID = 0;
+        m_defaultObject->m_baseColor->m_colorID = 0;
+        m_defaultObject->m_detailColor->m_colorID = 0;
 
-        static_cast<POCLevelEditorLayer*>(getEditorLayer())->updateObjectColors(0);
-        getEditorLayer()->unschedule(schedule_selector(POCLevelEditorLayer::updateObjectColors));
+        static_cast<POCEditorUI*>(editor)->updateObjectColors(0);
+        editor->unschedule(schedule_selector(POCEditorUI::updateObjectColors));
 
         if (ScrollableObjects::isEnabled()) {
-            for (auto child : getEditor()->getChildrenExt()) {
+            for (auto child : editor->getChildrenExt()) {
                 if (auto bar = typeinfo_cast<EditButtonBar*>(child)) {
                     if (!bar->m_hasCreateItems || bar->m_tabIndex == 13) continue;
                     auto soBar = static_cast<SOEditButtonBar*>(bar);
@@ -45,7 +46,7 @@ bool PreviewObjectColors::onToggled(bool state) {
         removeEventListener("switch-mode");
 
         m_buttonForScroll = nullptr;
-        fields->m_defaultObject = nullptr;
+        m_defaultObject = nullptr;
     }
     return true;
 }
@@ -53,24 +54,23 @@ bool PreviewObjectColors::onToggled(bool state) {
 void PreviewObjectColors::onEditor() {
     auto savedObj = getSaved<Save::Level, std::string, "color-object-string">();
 
-    auto editorUI = static_cast<POCEditorUI*>(getEditor());
-    auto fields = editorUI->m_fields.self();
+    auto editor = getEditor();
 
     if (!savedObj.empty()) {
-        auto objects = getEditorLayer()->createObjectsFromString(savedObj, true, true);
-        fields->m_defaultObject = static_cast<GameObject*>(objects->firstObject());
-        getEditor()->deleteObject(fields->m_defaultObject, true);
+        auto objects = tinker::utils::objects::createObjectsFromString(savedObj);
+        m_defaultObject = static_cast<GameObject*>(objects->firstObject());
+        editor->deleteObject(m_defaultObject, true);
     }
     else {
-        fields->m_defaultObject = GameObject::createWithKey(207);
-        fields->m_defaultObject->m_baseColor = new GJSpriteColor();
-        fields->m_defaultObject->m_detailColor = new GJSpriteColor();
+        m_defaultObject = GameObject::createWithKey(207);
+        m_defaultObject->m_baseColor = new GJSpriteColor();
+        m_defaultObject->m_detailColor = new GJSpriteColor();
     }
 
-    fields->m_defaultObject->m_baseColor->m_defaultColorID = 0;
-    fields->m_defaultObject->m_detailColor->m_defaultColorID = 0;
+    m_defaultObject->m_baseColor->m_defaultColorID = 0;
+    m_defaultObject->m_detailColor->m_defaultColorID = 0;
 
-    editorUI->m_editorLayer->schedule(schedule_selector(POCLevelEditorLayer::updateObjectColors));
+    editor->schedule(schedule_selector(POCEditorUI::updateObjectColors));
 
     setupButton(ScrollableObjects::isEnabled());
 
@@ -79,9 +79,7 @@ void PreviewObjectColors::onEditor() {
     });
 
     addEventListener("level-saved-event", LevelSavedEvent(), [this] {
-        auto editorUI = static_cast<POCEditorUI*>(getEditor());
-        auto fields = editorUI->m_fields.self();
-        setSaved<Save::Level, "color-object-string">(fields->m_defaultObject->getSaveString(getEditorLayer()));
+        setSaved<Save::Level, "color-object-string">(m_defaultObject->getSaveString(getEditorLayer()));
     });
 }
 
@@ -167,17 +165,11 @@ void PreviewObjectColors::setupButton(bool scrollable) {
 }
 
 GJSpriteColor* PreviewObjectColors::getBaseColor() {
-    auto editorUI = static_cast<POCEditorUI*>(getEditor());
-    auto fields = editorUI->m_fields.self();
-
-    return fields->m_defaultObject->m_baseColor;
+    return m_defaultObject->m_baseColor;
 }
 
 GJSpriteColor* PreviewObjectColors::getDetailColor() {
-    auto editorUI = static_cast<POCEditorUI*>(getEditor());
-    auto fields = editorUI->m_fields.self();
-
-    return fields->m_defaultObject->m_detailColor;
+    return m_defaultObject->m_detailColor;
 }
 
 void PreviewObjectColors::setButtonVisible(geode::Button* button) {
@@ -190,13 +182,10 @@ void PreviewObjectColors::setButtonVisible(geode::Button* button) {
 }
 
 void PreviewObjectColors::editColor() {
-    auto editorUI = static_cast<POCEditorUI*>(getEditor());
-    auto fields = editorUI->m_fields.self();
-
-    auto customizeObjectLayer = CustomizeObjectLayer::create(fields->m_defaultObject, nullptr);
+    auto customizeObjectLayer = CustomizeObjectLayer::create(m_defaultObject, nullptr);
     customizeObjectLayer->show();
     customizeObjectLayer->updateColorSprite();
-    customizeObjectLayer->updateChannelLabel(fields->m_defaultObject->m_baseColor->m_colorID);
+    customizeObjectLayer->updateChannelLabel(m_defaultObject->m_baseColor->m_colorID);
 }
 
 GameObject* POCEditorUI::createObject(int objectID, cocos2d::CCPoint position) {
@@ -207,9 +196,9 @@ GameObject* POCEditorUI::createObject(int objectID, cocos2d::CCPoint position) {
     if (ret) {
         using namespace tinker::constants;
 
-        auto fields = m_fields.self();
+        auto module = PreviewObjectColors::get();
 
-        auto defaultObject = fields->m_defaultObject;
+        auto defaultObject = module->m_defaultObject;
         if (!defaultObject) return ret;
 
         int baseColorID = defaultObject->m_baseColor->m_colorID;
@@ -231,9 +220,9 @@ GameObject* POCEditorUI::createObject(int objectID, cocos2d::CCPoint position) {
     return ret;
 }
 
-void POCLevelEditorLayer::updateObjectColors(float dt) {
-    auto fields = static_cast<POCEditorUI*>(m_editorUI)->m_fields.self();
-    for (auto child : m_editorUI->getChildrenExt()) {
+void POCEditorUI::updateObjectColors(float dt) {
+    auto module = PreviewObjectColors::get();
+    for (auto child : getChildrenExt()) {
         if (auto bar = typeinfo_cast<EditButtonBar*>(child)) {
             if (!bar->isVisible()) continue;
             if (!bar->m_hasCreateItems) continue;
@@ -242,25 +231,25 @@ void POCLevelEditorLayer::updateObjectColors(float dt) {
                 auto scrollEditButtonBar = static_cast<SOEditButtonBar*>(bar);
                 for (auto item : scrollEditButtonBar->m_fields->m_visibleNodes) {
                     if (!nodeIsVisible(item)) continue;
-                    tinker::utils::objects::updateCreateButtonColor(item, fields->m_defaultObject->m_baseColor->m_colorID, fields->m_defaultObject->m_detailColor->m_colorID, fields->m_defaultObject->m_baseColor->m_hsv, fields->m_defaultObject->m_detailColor->m_hsv);
+                    tinker::utils::objects::updateCreateButtonColor(item, module->m_defaultObject->m_baseColor->m_colorID, module->m_defaultObject->m_detailColor->m_colorID, module->m_defaultObject->m_baseColor->m_hsv, module->m_defaultObject->m_detailColor->m_hsv);
                 }
             }
             else {
                 for (auto item : bar->m_buttonArray->asExt<CreateMenuItem>()) {
                     if (!item->getParentByType<EditButtonBar>() || !nodeIsVisible(item)) continue;
-                    tinker::utils::objects::updateCreateButtonColor(item, fields->m_defaultObject->m_baseColor->m_colorID, fields->m_defaultObject->m_detailColor->m_colorID, fields->m_defaultObject->m_baseColor->m_hsv, fields->m_defaultObject->m_detailColor->m_hsv);
+                    tinker::utils::objects::updateCreateButtonColor(item, module->m_defaultObject->m_baseColor->m_colorID, module->m_defaultObject->m_detailColor->m_colorID, module->m_defaultObject->m_baseColor->m_hsv, module->m_defaultObject->m_detailColor->m_hsv);
                 }
             }
         }
     }
-    if (auto pinned = m_editorUI->getChildByID("razoom.object_groups/pinned-groups")) {
+    if (auto pinned = getChildByID("razoom.object_groups/pinned-groups")) {
         if (!pinned->isVisible()) return;
         for (auto group : pinned->getChildrenExt()) {
             if (!group->isVisible()) continue;
             if (auto innerMenu = group->getChildByType<CCMenu>(1)) {
                 for (auto btn : innerMenu->getChildrenExt()) {
                     if (!btn->isVisible()) continue;
-                    tinker::utils::objects::updateCreateButtonColor(btn, fields->m_defaultObject->m_baseColor->m_colorID, fields->m_defaultObject->m_detailColor->m_colorID, fields->m_defaultObject->m_baseColor->m_hsv, fields->m_defaultObject->m_detailColor->m_hsv);
+                    tinker::utils::objects::updateCreateButtonColor(btn, module->m_defaultObject->m_baseColor->m_colorID, module->m_defaultObject->m_detailColor->m_colorID, module->m_defaultObject->m_baseColor->m_hsv, module->m_defaultObject->m_detailColor->m_hsv);
                 }
             }
         }

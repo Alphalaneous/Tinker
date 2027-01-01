@@ -12,14 +12,29 @@
 #include "utils/next-free/NextFreeProvider.hpp"
 #include "utils/UI.hpp"
 #include "utils/Mod.hpp"
-#include "utils/HijackCallback.hpp"
 #include <alphalaneous.alphas_geode_utils/ObjectModify.hpp>
 #include "nodes/TemporaryAlert.hpp"
 
 using namespace geode::prelude;
 
+EditorFields* EditorFields::s_instance = nullptr;
+
+EditorFields::EditorFields() {
+    s_instance = this;
+}
+
+EditorFields::~EditorFields() {
+    s_instance = nullptr;
+}
+
+EditorFields* EditorFields::get() {
+    return s_instance;
+}
+
 bool MainLevelEditorLayer::init(GJGameLevel* level, bool noUI) {
-    auto fields = m_fields.self();
+    m_fields.self();
+    
+    auto fields = &EditorFields::get()->main;
     auto timestamp = Timestamp("LevelEditorLayer::init");
 
     NextFreeProvider::get()->setEditorLayer(this);
@@ -42,7 +57,8 @@ bool MainLevelEditorLayer::saveLevel() {
 }
 
 StringMap<std::unique_ptr<ModuleBase>>* MainLevelEditorLayer::getModules() {
-    return &m_fields->m_modules;
+    auto fields = &EditorFields::get()->main;
+    return &fields->m_modules;
 }
 
 void MainLevelEditorLayer::forEachModule(geode::Function<void(ModuleBase*)> moduleCallback) {
@@ -73,7 +89,8 @@ MainEditorUI::Fields::~Fields() {
 };
 
 bool MainEditorUI::init(LevelEditorLayer* editorLayer) {
-    auto fields = m_fields.self();
+    m_fields.self();
+
     s_editorUI = this;
     auto timestamp = Timestamp("EditorUI::init");
 
@@ -104,7 +121,7 @@ bool MainEditorUI::init(LevelEditorLayer* editorLayer) {
         m_objectInfoLabel->setPositionX(x + offset);
     });
 
-    editorLayer->schedule(schedule_selector(MainLevelEditorLayer::mainUpdate), 1.f / 60.f);
+    schedule(schedule_selector(MainEditorUI::mainUpdate), 1.f / 60.f);
 
     runAction(CallFuncExt::create([this, editorLayer] {
         m_toolbarHeight = tinker::utils::ui::getToolbarHeight(false);
@@ -215,18 +232,17 @@ void MainEditorUI::updateObjectInfoLabel() {
     UpdateObjectLabel().send();
 }
 
-void MainLevelEditorLayer::mainUpdate(float dt) {
-    auto editor = MainEditorUI::get();
-    auto fields = editor->m_fields.self();
-
-    editor->checkObjectPlacement(fields);
-    editor->checkPlatformerState(fields);
-    editor->checkModifierState(fields);
-    editor->checkEditorPosition(fields);
-    editor->checkActiveObjectCount(fields);
+void MainEditorUI::mainUpdate(float dt) {
+    checkObjectPlacement();
+    checkPlatformerState();
+    checkModifierState();
+    checkEditorPosition();
+    checkActiveObjectCount();
 }
 
-void MainEditorUI::checkPlatformerState(MainEditorUI::Fields* fields) {
+void MainEditorUI::checkPlatformerState() {
+    auto fields = &EditorFields::get()->main;
+
     bool wasPlatformer = fields->m_wasPlatformer;
     bool isPlatformer = m_editorLayer->m_levelSettings->m_platformerMode;
 
@@ -237,7 +253,9 @@ void MainEditorUI::checkPlatformerState(MainEditorUI::Fields* fields) {
     fields->m_wasPlatformer = isPlatformer;
 }
 
-void MainEditorUI::checkObjectPlacement(MainEditorUI::Fields* fields) {
+void MainEditorUI::checkObjectPlacement() {
+    auto fields = &EditorFields::get()->main;
+
     int last = fields->m_lastObjectCount;
     int cur = m_editorLayer->m_objectCount;
 
@@ -248,7 +266,9 @@ void MainEditorUI::checkObjectPlacement(MainEditorUI::Fields* fields) {
     fields->m_lastObjectCount = cur;
 }
 
-void MainEditorUI::checkEditorPosition(MainEditorUI::Fields* fields) {
+void MainEditorUI::checkEditorPosition() {
+    auto fields = &EditorFields::get()->main;
+
     auto last = fields->m_lastPosition;
     auto cur = m_editorLayer->m_objectLayer->getPosition();
 
@@ -259,7 +279,8 @@ void MainEditorUI::checkEditorPosition(MainEditorUI::Fields* fields) {
     fields->m_lastPosition = cur;
 }
 
-void MainEditorUI::checkModifierState(MainEditorUI::Fields* fields) {
+void MainEditorUI::checkModifierState() {
+    auto fields = &EditorFields::get()->main;
     auto dispatcher = CCKeyboardDispatcher::get();
 
     KeyboardModifier mods{};
@@ -275,7 +296,9 @@ void MainEditorUI::checkModifierState(MainEditorUI::Fields* fields) {
     fields->m_lastModifier = mods;
 }
 
-void MainEditorUI::checkActiveObjectCount(MainEditorUI::Fields* fields) {
+void MainEditorUI::checkActiveObjectCount() {
+    auto fields = &EditorFields::get()->main;
+
     auto last = fields->m_lastActiveObjectCount;
     auto cur = m_editorLayer->m_activeObjectsCount;
 
@@ -309,8 +332,8 @@ void MainEditorUI::enableButton_(CreateMenuItem* button) {
     if (sprite->m_subBGSprite) {
         sprite->m_subBGSprite->setColor({255, 255, 255});
     }
-    else if (sprite->m_BGSprite) {
-        sprite->m_BGSprite->setColor({255, 255, 255});
+    else if (sprite->m_bgSprite) {
+        sprite->m_bgSprite->setColor({255, 255, 255});
     }
 
     if (button->m_objectID < 0) return;
@@ -337,8 +360,8 @@ void MainEditorUI::disableButton_(CreateMenuItem* button) {
         sprite->m_subBGSprite->setColor({127, 127, 127});
     }
 
-    else if (sprite->m_BGSprite) {
-        sprite->m_BGSprite->setColor({127, 127, 127});
+    else if (sprite->m_bgSprite) {
+        sprite->m_bgSprite->setColor({127, 127, 127});
     }
     if (button->m_objectID < 0) return;
 
@@ -367,7 +390,7 @@ void MainEditorUI::updateZoom(float zoom, cocos2d::CCPoint p1) {
 
 void MainEditorUI::moveObject(GameObject* object, cocos2d::CCPoint offset) {
     EditorUI::moveObject(object, offset);
-    auto fields = m_fields.self();
+    auto fields = &EditorFields::get()->main;
     if (fields->m_moveEventLocked) return;
     ObjectMovedEvent().send();
 
@@ -484,20 +507,4 @@ $on_mod(Loaded) {
     PauseUIScaleUpdated().listen([] (EditorPauseLayer* pauseLayer, float scale) {
         tinker::api::ui_scaling::PauseUIScaleUpdated().send(scale);
     }).leak();
-}
-
-bool FixCCTextInputNode::init(float width, float height, char const* placeholder, char const* textFont, int fontSize, char const* labelFont) {
-    auto fields = m_fields.self();
-
-    addOnEnterCallback([this, fields] {
-        if (m_delegate) return;
-        m_delegate = fields->m_delegate;
-    });
-
-    addOnExitCallback([this, fields] {
-        fields->m_delegate = m_delegate;
-        m_delegate = nullptr;
-    });
-
-    return CCTextInputNode::init(width, height, placeholder, textFont, fontSize, labelFont);
 }

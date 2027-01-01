@@ -2,6 +2,7 @@
 
 #include <Geode/binding/GameObject.hpp>
 #include <Geode/cocos/base_nodes/CCNode.h>
+#include <string_view>
 
 class ColorAction;
 
@@ -42,7 +43,7 @@ void moveCameraToObject(GameObject* object, bool showCircle = true);
 
 void moveCameraToObjects(cocos2d::CCArray* objects, bool showCircle = true);
 
-void parseObjectString(geode::ZStringView str, std::vector<std::string>& values, std::vector<void*>& exists, void* marker);
+void parseObjectString(std::string_view str, std::vector<std::string>& values, std::vector<void*>& exists, void* marker);
 
 cocos2d::CCArray* createObjectsFromString(std::string const& str);
 

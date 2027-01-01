@@ -28,7 +28,6 @@ bool ScrollableObjects::onToggled(bool state) {
     }
     else {
         auto editor = getEditor();
-        auto fields = static_cast<SOEditorUI*>(editor)->m_fields.self();
 
         removeEventListener("object-found-event");
         removeEventListener("switch-tab");
@@ -38,11 +37,11 @@ bool ScrollableObjects::onToggled(bool state) {
 
         editor->removeEventListener("tab-initialized");
 
-        if (fields->m_groupsGotoMenu) {
-            editor->addChild(fields->m_groupsGotoMenu);
+        if (m_groupsGotoMenu) {
+            editor->addChild(m_groupsGotoMenu);
         }
-        if (fields->m_groupsTogglesMenu) {
-            editor->addChild(fields->m_groupsTogglesMenu);
+        if (m_groupsTogglesMenu) {
+            editor->addChild(m_groupsTogglesMenu);
         }
         
         for (const auto& tab : alpha::editor_tabs::getAllTabs()) {
@@ -99,18 +98,16 @@ void ScrollableObjects::onEditor() {
         auto cols = GameManager::get()->getIntGameVariable(GameVar::EditorButtonsPerRow);
         auto rows = GameManager::get()->getIntGameVariable(GameVar::EditorButtonRows);
 
-        auto fields = static_cast<SOEditorUI*>(getEditor())->m_fields.self();
-
-        fields->m_groupsGotoMenu = getEditor()->getChildByID("razoom.object_groups/goto_obj_menu");
-        if (fields->m_groupsGotoMenu) {
-            fields->m_groupsGotoObjectsButton = fields->m_groupsGotoMenu->getChildByType<CCMenuItemSpriteExtra>(0);
-            fields->m_groupsGotoMenu->removeFromParent();
+        m_groupsGotoMenu = getEditor()->getChildByID("razoom.object_groups/goto_obj_menu");
+        if (m_groupsGotoMenu) {
+            m_groupsGotoObjectsButton = m_groupsGotoMenu->getChildByType<CCMenuItemSpriteExtra>(0);
+            m_groupsGotoMenu->removeFromParent();
         }
 
-        fields->m_groupsTogglesMenu = getEditor()->getChildByID("razoom.object_groups/toggle_menu");
-        if (fields->m_groupsTogglesMenu) {
-            fields->m_groupsTogglesButton = fields->m_groupsTogglesMenu->getChildByType<CCMenuItemSpriteExtra>(0);
-            fields->m_groupsTogglesMenu->removeFromParent();
+        m_groupsTogglesMenu = getEditor()->getChildByID("razoom.object_groups/toggle_menu");
+        if (m_groupsTogglesMenu) {
+            m_groupsTogglesButton = m_groupsTogglesMenu->getChildByType<CCMenuItemSpriteExtra>(0);
+            m_groupsTogglesMenu->removeFromParent();
         }
 
         for (const auto& tab : alpha::editor_tabs::getAllTabs()) {
@@ -120,15 +117,15 @@ void ScrollableObjects::onEditor() {
                 continue;
             }
 
-            if (fields->m_groupsGotoObjectsButton) {
-                auto newBtn = CCMenuItemExt::createSpriteExtraWithFilename("razoom.object_groups/OG_button_findObject.png", 0.78f, [this, fields] (auto sender) {
-                    fields->m_groupsGotoObjectsButton->activate();
+            if (m_groupsGotoObjectsButton) {
+                auto newBtn = CCMenuItemExt::createSpriteExtraWithFilename("razoom.object_groups/OG_button_findObject.png", 0.78f, [this] (auto sender) {
+                    m_groupsGotoObjectsButton->activate();
                 });
                 bar->addToExtrasMenu(newBtn);
             }
-            if (fields->m_groupsTogglesButton) {
-                auto newBtn = CCMenuItemExt::createSpriteExtraWithFilename("razoom.object_groups/OG_button_editMode.png", 0.78f, [this, fields] (auto sender) {
-                    fields->m_groupsTogglesButton->activate();
+            if (m_groupsTogglesButton) {
+                auto newBtn = CCMenuItemExt::createSpriteExtraWithFilename("razoom.object_groups/OG_button_editMode.png", 0.78f, [this] (auto sender) {
+                    m_groupsTogglesButton->activate();
                 });
                 bar->addToExtrasMenu(newBtn);
             }

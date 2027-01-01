@@ -20,6 +20,7 @@ class $modify(LBTLevelEditorLayer, LevelEditorLayer) {
     void updateGameObjects();
 
     void addSpecial(GameObject* object);
+    void removeSpecial(GameObject* object);
 };
 
 #endif

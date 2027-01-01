@@ -285,7 +285,9 @@ void SearchField::update(float dt) {
 }
 
 bool SearchField::touchBegan(Touch* touch) {
+#ifdef GEODE_IS_MOBILE
     if (m_inputFocused) return true;
+#endif
     if (!nodeIsVisible(this) || !alpha::utils::isPointInsideNode(this, touch->getLocation())) return false;
     return true;
 }

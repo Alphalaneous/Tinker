@@ -15,15 +15,15 @@ void PCEditorUI::onPlaytest(CCObject* sender) {
             return EditorUI::onPlaytest(sender);
         }
     }
-    auto fields = m_fields.self();
-    if (fields->m_doPlaytest) {
+    auto module = PlaytestConfirmation::get();
+    if (module->m_doPlaytest) {
         EditorUI::onPlaytest(sender);
-        fields->m_doPlaytest = false;
+        module->m_doPlaytest = false;
         return;
     }
-    createQuickPopup("Playtest", "Are you sure you want to playtest?", "No", "Yes", [this, sender, fields] (auto alert, bool pressed) {
+    createQuickPopup("Playtest", "Are you sure you want to playtest?", "No", "Yes", [this, sender, module] (auto alert, bool pressed) {
         if (pressed) {
-            fields->m_doPlaytest = true;
+            module->m_doPlaytest = true;
             EditorUI::onPlaytest(sender);
         }
     });

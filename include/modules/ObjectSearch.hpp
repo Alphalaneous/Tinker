@@ -17,7 +17,7 @@ class $module(ObjectSearch) {
 
     alpha::editor_tabs::EditorTab* m_searchBar = nullptr;
     alpha::editor_tabs::Tab* m_searchTab = nullptr;
-    tinker::ui::SearchField* m_searchField = nullptr;
+    geode::Ref<tinker::ui::SearchField> m_searchField = nullptr;
     geode::Ref<cocos2d::CCNode> m_loadingContainer = nullptr;
     geode::ProgressBar* m_progressBar = nullptr;
     geode::Label* m_progressLabel = nullptr;

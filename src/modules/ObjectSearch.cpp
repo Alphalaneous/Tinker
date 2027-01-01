@@ -9,7 +9,6 @@
 #include "third-party/ObjectIDDisplay.hpp"
 
 using namespace geode::prelude;
-
 using namespace alpha::prelude;
 
 bool ObjectSearch::onToggled(bool state) {
@@ -21,10 +20,17 @@ bool ObjectSearch::onToggled(bool state) {
     else {
         editor->unschedule(schedule_selector(OSEditorUI::setupNextTab));
 
-        editor->m_uiItems->removeObject(m_searchField);
+        m_loadingContainer->removeEventListener("update-tab-ui"_spr);
 
-        m_searchField->unfocus();
-        m_searchField->removeFromParent();
+        if (m_searchField) {
+            editor->m_uiItems->removeObject(m_searchField);
+            m_searchField->removeFromParent();
+        }
+
+        removeEventListener("switch-tab");
+        removeEventListener("switch-tab-keybind");
+        removeEventListener("ui-scale");
+
         m_searchTab->removeSelf();
 
         m_items.clear();
@@ -43,10 +49,6 @@ bool ObjectSearch::onToggled(bool state) {
         m_itemIndex = 0;
         m_itemCount = 0;
         m_itemProgress = 0;
-
-        removeEventListener("switch-tab");
-        removeEventListener("switch-tab-keybind");
-        removeEventListener("ui-scale");
     }
 
     return true;
@@ -94,7 +96,7 @@ void ObjectSearch::onEditor() {
     auto buildMode = alpha::editor_tabs::getMode(alpha::editor_tabs::Build);
     m_searchTab = buildMode->createTab("all-objects"_spr, m_searchBar, CCSprite::create("search.png"_spr), -1000);
 
-    m_loadingContainer->addEventListener(alpha::editor_tabs::Tab::UpdateTabUIEvent(m_searchTab), [this] (EditButtonBar* node) {
+    m_loadingContainer->addEventListener("update-tab-ui"_spr, alpha::editor_tabs::Tab::UpdateTabUIEvent(m_searchTab), [this] (EditButtonBar* node) {
         m_loadingContainer->setPosition(node->getContentSize() / 2.f);
     });
 
@@ -142,10 +144,8 @@ void ObjectSearch::onEditor() {
     addEventListener("ui-scale", UIScaleUpdated(), [this, editor] (float scale, bool scaleToolbars) {
         auto winSize = CCDirector::get()->getWinSize();
 
-        auto searchField = m_searchField;
-
-        if (searchField) {
-            searchField->setScale(0.6f * scale);
+        if (m_searchField) {
+            m_searchField->setScale(0.6f * scale);
         }
     });
 

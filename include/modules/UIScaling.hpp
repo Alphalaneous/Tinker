@@ -20,6 +20,8 @@ class $module(UIScaling) {
     void setupSettings();
     void setupEvents();
 
+    void populateNodes();
+
     static cocos2d::CCPoint getSafeOffset();
     static cocos2d::CCPoint getSafeOffsetPause();
     static float getScale();
@@ -37,6 +39,29 @@ class $module(UIScaling) {
     bool m_usesCustomSafeArea = false;
 
     bool m_uiScaleStarted = false;
+
+    struct {
+        geode::WeakRef<cocos2d::CCNode> settingsMenu;
+        geode::WeakRef<cocos2d::CCNode> undoMenu;
+        geode::WeakRef<cocos2d::CCNode> showUIMenu;
+        geode::WeakRef<cocos2d::CCNode> editorButtonsMenu;
+        geode::WeakRef<cocos2d::CCNode> layerMenu;
+        geode::WeakRef<cocos2d::CCNode> lockLayerMenu;
+        geode::WeakRef<cocos2d::CCNode> playtestMenu;
+        geode::WeakRef<cocos2d::CCNode> playbackMenu;
+        geode::WeakRef<cocos2d::CCNode> zoomMenu;
+        geode::WeakRef<cocos2d::CCNode> linkMenu;
+        geode::WeakRef<cocos2d::CCNode> toolbarBackground;
+        geode::WeakRef<cocos2d::CCNode> spacerLineLeft;
+        geode::WeakRef<cocos2d::CCNode> spacerLineRight;
+        geode::WeakRef<cocos2d::CCNode> toolbarCategoriesMenu;
+        geode::WeakRef<cocos2d::CCNode> toolbarTogglesMenu;
+        geode::WeakRef<cocos2d::CCNode> startPositionViewerMenu;
+        geode::WeakRef<cocos2d::CCNode> objectGroupsRowMenu;
+        geode::WeakRef<cocos2d::CCNode> objectGroupsGotoMenu;
+        geode::WeakRef<cocos2d::CCNode> objectGroupsToggleMenu;
+        geode::WeakRef<cocos2d::CCNode> namedEditorLayersMenu;
+    } m_nodes;
 };
 
 class $modify(UISColorSelectLiveOverlay, ColorSelectLiveOverlay) {

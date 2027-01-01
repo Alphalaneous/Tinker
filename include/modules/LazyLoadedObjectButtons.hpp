@@ -11,17 +11,13 @@
 #include <unordered_map>
 
 class $module(LazyLoadedObjectButtons) {
-
+    geode::Ref<EffectGameObject> m_dummyObject = nullptr;
+    std::unordered_map<int, geode::Ref<cocos2d::CCTexture2D>> m_bgSprites;
+    bool m_useLazy = false;
 };
 
 class $modify(LLOBEditorUI, EditorUI) {
     $registerHooks(LazyLoadedObjectButtons)
-
-    struct Fields {
-        geode::Ref<EffectGameObject> m_dummyObject = nullptr;
-        std::unordered_map<int, geode::Ref<cocos2d::CCTexture2D>> m_bgSprites;
-        bool m_useLazy = false;
-    };
 
     void setupCreateMenu();
     CreateMenuItem* getCreateBtn(int id, int bg);

@@ -96,8 +96,8 @@ std::string toShortestExactString(float value) {
 }
 
 int ImprovedControls::getPrecisionFromFloat(float value) {
-    std::string str = toShortestExactString(value);
-    size_t dotPos = str.find('.');
+    auto str = toShortestExactString(value);
+    int dotPos = str.find('.');
     if (dotPos == std::string::npos) {
         return 2;
     }
@@ -217,10 +217,10 @@ void ICEditorUI::rotateObjects(cocos2d::CCArray* objects, float rotation, cocos2
     if (control->m_fields->m_rotationLock) {
         EditorUI::rotateObjects(objects, rotation, pivotPoint, lock);
 
-        auto fields = m_fields.self();
-        fields->m_lockPosition = true;
+        auto module = ImprovedControls::get();
+        module->m_lockPosition = true;
         EditorUI::rotateObjects(objects, -rotation, pivotPoint, lock);
-        fields->m_lockPosition = false;
+        module->m_lockPosition = false;
     }
     else {
         EditorUI::rotateObjects(objects, rotation, pivotPoint, lock);
@@ -228,7 +228,8 @@ void ICEditorUI::rotateObjects(cocos2d::CCArray* objects, float rotation, cocos2
 }
 
 void ICEditorUI::moveObject(GameObject* obj, CCPoint amount) {
-    if (m_fields->m_lockPosition) return;
+    auto module = ImprovedControls::get();
+    if (module->m_lockPosition) return;
 
     EditorUI::moveObject(obj, amount);
 }
@@ -592,7 +593,7 @@ bool ICGJScaleControl::init() {
         auto scale = ImprovedControls::roundToPrecision(scaleRes.unwrap() + count, getPrecision());
 
         if (!ImprovedControls::getSetting<bool, "use-refresh-button">()) {
-            if (m_delegate) m_delegate->scaleXChanged(scale, m_scaleLocked);
+            if (m_delegate) m_delegate->scaleYChanged(scale, m_scaleLocked);
             fields->m_sliderY->setPercent(trueValueFromScale(scale), true);
         }
 
@@ -657,7 +658,12 @@ bool ICGJScaleControl::init() {
         auto scale = ImprovedControls::roundToPrecision(scaleRes.unwrap() + count, getPrecision());
 
         if (!ImprovedControls::getSetting<bool, "use-refresh-button">()) {
-            if (m_delegate) m_delegate->scaleXChanged(scale, m_scaleLocked);
+            float largest = std::max(m_valueX, m_valueY);
+            if (largest == 0) return;
+
+            float baseScale = scale / largest;
+
+            if (m_delegate) m_delegate->scaleXYChanged(m_valueX * baseScale, m_valueY * baseScale, m_scaleLocked);
             fields->m_sliderXY->setPercent(trueValueFromScale(scale), true);
         }
 

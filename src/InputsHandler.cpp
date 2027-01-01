@@ -4,7 +4,6 @@
 #include "modules/BetterSelect.hpp"
 #include "modules/CanvasRotate.hpp"
 #include "modules/ScrollableObjects.hpp"
-#include "modules/Gizmos/Gizmos.hpp"
 #include <alphalaneous.alphas_geode_utils/ObjectModify.hpp>
 #include <alphalaneous.alphas-ui-pack/API.hpp>
 #include <alphalaneous.editortab_api/API.hpp>
@@ -39,7 +38,7 @@ InputEditorUI* InputEditorUI::get() {
 bool InputEditorUI::init(LevelEditorLayer* editorLayer) {
     if (!EditorUI::init(editorLayer)) return false;
     
-    auto fields = m_fields.self();
+    auto fields = &EditorFields::get()->input;
 
     addEventListener(ScrollWheelEvent(), [this, fields](double x, double y) {
         fields->m_scroll = CCPoint{static_cast<float>(x), static_cast<float>(y)};
@@ -139,15 +138,19 @@ void InputEditorUI::addTextInput(TextInput* input) {
     if (!input) return;
 
     input->addOnEnterCallback([input] {
-        InputEditorUI::get()->m_fields->m_textInputs.insert(input);
+        auto fields = &EditorFields::get()->input;
+        fields->m_textInputs.insert(input);
     });
     input->addOnExitCallback([input] {
-        InputEditorUI::get()->m_fields->m_textInputs.erase(input);
+        auto fields = &EditorFields::get()->input;
+        fields->m_textInputs.erase(input);
     });
 }
 
 void InputEditorUI::cancelAllTextInputs() {
-    for (auto input : m_fields->m_allTextInputs) {
+    auto fields = &EditorFields::get()->input;
+
+    for (auto input : fields->m_allTextInputs) {
         input->onClickTrackNode(false);
     }
 }
@@ -178,7 +181,7 @@ bool InputEditorUI::isInDevtools() {
 }
 
 void InputEditorUI::addActiveAlert(CCNode* alert) {
-    auto fields = m_fields.self();
+    auto fields = &EditorFields::get()->input;
 
     if (fields->m_activeAlerts.empty()) {
         AlertsActiveEvent().send();
@@ -188,37 +191,37 @@ void InputEditorUI::addActiveAlert(CCNode* alert) {
 }
 
 void InputEditorUI::removeActiveAlert(CCNode* alert) {
-    auto fields = m_fields.self();
+    auto fields = &EditorFields::get()->input;
 
     fields->m_activeAlerts.erase(alert);
 }
 
 void InputEditorUI::addActiveInput(CCTextInputNode* input) {
-    auto fields = m_fields.self();
+    auto fields = &EditorFields::get()->input;
 
     fields->m_allTextInputs.insert(input);
 }
 
 void InputEditorUI::removeActiveInput(CCTextInputNode* input) {
-    auto fields = m_fields.self();
+    auto fields = &EditorFields::get()->input;
 
     fields->m_allTextInputs.erase(input);
 }
 
 void InputEditorUI::addActiveInput(geode::TextInput* input) {
-    auto fields = m_fields.self();
+    auto fields = &EditorFields::get()->input;
 
     fields->m_allGeodeTextInputs.insert(input);
 }
 
 void InputEditorUI::removeActiveInput(geode::TextInput* input) {
-    auto fields = m_fields.self();
+    auto fields = &EditorFields::get()->input;
 
     fields->m_allGeodeTextInputs.erase(input);
 }
 
 bool InputEditorUI::scrollWheel(float y, float x) {
-    auto fields = m_fields.self();
+    auto fields = &EditorFields::get()->input;
 
     #ifndef GEODE_IS_MACOS
     x = fields->m_scroll.x * 12.f;
@@ -265,10 +268,10 @@ bool InputEditorUI::scrollWheel(float y, float x) {
 
     float scrollCount = y < 0.f ? 1.f : -1.f;
     if (CCKeyboardDispatcher::get()->getShiftKeyPressed()) {
-        scrollCount /= 10.f;
+        scrollCount *= 10.f;
     }
     else if (CCKeyboardDispatcher::get()->getControlKeyPressed()) {
-        scrollCount *= 10.f;
+        scrollCount /= 10.f;
     }
 
     for (auto input : fields->m_allTextInputs) {
@@ -397,7 +400,7 @@ bool InputEditorUI::scrollWheel(float y, float x) {
 }
 
 void InputEditorUI::correctSwipe() {
-    auto fields = m_fields.self();
+    auto fields = &EditorFields::get()->input;
     if (fields->m_swipeActive != m_swipeActive) {
         fields->m_swipeActive = m_swipeActive;
 
@@ -412,7 +415,7 @@ void InputEditorUI::correctSwipe() {
 }
 
 void InputEditorUI::updatePanDecay(float dt) {
-    auto fields = m_fields.self();
+    auto fields = &EditorFields::get()->input;
 
     float stepX = m_panVelocityX * dt * 15.f;
     float stepY = m_panVelocityY * dt * 15.f;
@@ -443,7 +446,7 @@ void InputEditorUI::updatePanDecay(float dt) {
 }
 
 void InputEditorUI::updateZoomDecay(float dt) {
-    auto fields = m_fields.self();
+    auto fields = &EditorFields::get()->input;
     
     float step = fields->m_zoomVelocity * dt * 15.f;
 
@@ -489,264 +492,30 @@ void InputEditorUI::updateZoomDecay(float dt) {
     }  
 }
 
-/*bool InputEditorUI::onTouchBegan(CCTouch* touch, geode::Function<bool(CCTouch* touch)> next) {
-    auto fields = m_fields.self();
-    
-    if (CanvasRotate::isEnabled() && CanvasRotate::get()->isRotating()) {
-        return false;
-    }
-
-    for (auto textInput : fields->m_textInputs) {
-        if (nodeIsVisible(textInput) && isPointInsideNode(textInput, getTouchLocation(touch))) {
-            return false;
-        }
-    }
-
-    if (m_rotationTouchID == -1 && m_rotationControl && m_rotationControl->isVisible() && m_rotationControl->ccTouchBegan(touch, nullptr)) {
-        m_rotationTouchID = touch->m_nId;
-        return true;
-    }
-
-    if (m_scaleTouchID == -1 && m_scaleControl && m_scaleControl->isVisible() && m_scaleControl->ccTouchBegan(touch, nullptr)) {
-        m_scaleTouchID = touch->m_nId;
-        return true;
-    }
-
-    if (m_transformTouchID == -1 && m_transformControl && m_transformControl->isVisible() && m_transformControl->ccTouchBegan(touch, nullptr)) {
-        m_transformTouchID = touch->m_nId;
-        return true;
-    }
-
-    auto mainPos = getTouchLocation(touch);
-    bool aboveToolbar = mainPos.y > tinker::utils::ui::getToolbarHeight();
-    bool playing = m_editorLayer->m_playbackMode == PlaybackMode::Playing;
-
-    if (aboveToolbar) {
-        std::unordered_map<Gizmo*, std::set<CCTargetedTouchHandler*>> gizmoToHandlers{};
-        std::map<ZLayer, std::vector<Gizmo*>> zLayerGizmos{};
-
-        auto handlers = CCTouchDispatcher::get()->m_pTargetedHandlers->asExt<CCTargetedTouchHandler>();
-        for (int i = handlers.size() - 1; i >= 0; i--) {
-            auto node = typeinfo_cast<CCNode*>(handlers[i]->getDelegate());
-            if (!node) continue;
-
-            auto gizmo = node->getParentByType<Gizmo>();
-            if (!gizmo) continue;
-
-            if (gizmo->getOpacity() == 0) continue;
-            if (playing && !gizmo->isInteractiveDuringPlaytest()) continue;
-
-            gizmoToHandlers[gizmo].insert(handlers[i]);
-            zLayerGizmos[gizmo->getObjectZLayer()].push_back(gizmo);
-        }
-
-        for (auto& [k, v] : zLayerGizmos) {
-            std::sort(v.begin(), v.end(), [](Gizmo* a, Gizmo* b) {
-                return a->getObjectZOrder() > b->getObjectZOrder(); 
-            });
-        }
-
-        for (auto it = zLayerGizmos.rbegin(); it != zLayerGizmos.rend(); ++it) {
-            for (auto gizmo : it->second) {
-                if (m_editorLayer->validGroup(gizmo, false)) {
-                    auto& handlers = gizmoToHandlers[gizmo];
-                    for (auto handler : handlers) {
-                        bool began = handler->getDelegate()->ccTouchBegan(touch, nullptr);
-                        if (!began) continue;
-
-                        if (handler->m_pClaimedTouches) {
-                            handler->m_pClaimedTouches->addObject(touch);
-                        }
-                        fields->m_inGizmo = true;
-                        fields->m_activeGizmoTouch = gizmo;
-                        fields->m_touchedGizmoChild = static_cast<CCTargetedTouchDelegate*>(handler->getDelegate());
-                        return true;
-                    }
-                }
-            }
-        }
-    }
-
-    if (!fields->m_blockPinching && tinker::utils::settings::get<bool, "pinch-to-zoom">()) {
-        if (mainPos.y <= tinker::utils::ui::getToolbarHeight()) {
-            if (!playing || m_playbackBtn->isVisible()) return false;
-
-            m_editorLayer->m_uiLayer->ccTouchBegan(touch, nullptr);
-            return true;
-        }
-        
-        if (!playing && fields->m_touch1 && !fields->m_touch2) {
-            stopActionByTag(123);
-            
-            auto firstPos = getTouchLocation(fields->m_touch1);
-            auto secondPos = mainPos;
-
-            fields->m_touchMidPoint = (firstPos + secondPos) / 2.f;
-            fields->m_initialScale = std::max(m_editorLayer->m_objectLayer->getScale(), 0.01f);
-            fields->m_initialDistance = std::max(firstPos.getDistance(secondPos), 0.01f);
-
-            fields->m_touch2 = touch;
-
-            if (CanvasRotate::isEnabled()) {
-                fields->m_lastAngle = std::atan2(secondPos.y - firstPos.y, secondPos.x - firstPos.x);
-            }
-
-            fields->m_isPinching = true;
-            m_swipeModeTriggered = false;
-            m_isDraggingCamera = true;
-            m_swipeSelected = false;
-            m_swipeActive = false;
-
-            return true;
-        }
-        else if (!fields->m_touch1 && next(touch)) {
-            fields->m_touch1 = touch;
-            return true;
-        }
-    }
-
-    return next(touch);
-}*/
-
-bool InputEditorUI::tryCancelGizmo(CCTouch* touch) {
-    auto fields = m_fields.self();
-    if (!m_editorLayer->validGroup(fields->m_activeGizmoTouch, false)) {
-        fields->m_touchedGizmoChild->ccTouchCancelled(touch, nullptr);
-        fields->m_touchedGizmoChild = nullptr;
-        fields->m_activeGizmoTouch = nullptr;
-        fields->m_inGizmo = false;
-        return true;
-    }
-    return false;
-}
-
-/*void InputEditorUI::onTouchMoved(CCTouch* touch, geode::Function<void(CCTouch* touch)> next) {
-    auto fields = m_fields.self();
-
-    if (fields->m_inGizmo) {
-        if (tryCancelGizmo(touch)) return;
-        fields->m_touchedGizmoChild->ccTouchMoved(touch, nullptr);
-        return;
-    }
-
-    if (!fields->m_blockPinching && tinker::utils::settings::get<bool, "pinch-to-zoom">()) {
-        if (m_editorLayer->m_playbackMode == PlaybackMode::Playing) {
-            fields->m_touch1 = nullptr;
-            fields->m_touch2 = nullptr;
-            fields->m_isPinching = false;
-            fields->m_lastAngle = 0;
-        }
-        if (m_editorLayer->m_playbackMode != PlaybackMode::Playing && fields->m_touch1 && fields->m_touch2) {
-            auto layer = m_editorLayer->m_objectLayer;
-            stopActionByTag(123);
-
-            auto firstPos = getTouchLocation(fields->m_touch1);
-            auto secondPos = getTouchLocation(fields->m_touch2);
-
-            auto center = (firstPos + secondPos) / 2.f;
-            auto distNow = std::max(firstPos.getDistance(secondPos), 0.01f);
-
-            if (std::abs(distNow) >= 20.f) {
-                auto mult = fields->m_initialDistance / distNow;
-
-                auto zoom = std::clamp(fields->m_initialScale / mult, tinker::utils::settings::get<float, "zoom-minimum">(), tinker::utils::settings::get<float, "zoom-maximum">());
-
-                auto midPos = tinker::utils::ui::rotatePointAroundPivot(fields->m_touchMidPoint, CCDirector::get()->getWinSize() / 2.f, m_editorLayer->m_gameState.m_cameraAngle);
-                auto prevPos = layer->convertToNodeSpace(midPos);
-            
-                updateZoom(zoom);
-
-                auto newPos = layer->convertToWorldSpace(prevPos);
-                layer->setPosition(layer->getPosition() + midPos - newPos);
-
-                fields->m_touchMidPoint = center;
-                m_isDraggingCamera = true;
-                
-                if (CanvasRotate::isEnabled() && CanvasRotate::getSetting<bool, "pinch-to-rotate">()) {
-                    auto diff = getTouchLocation(fields->m_touch2) - getTouchLocation(fields->m_touch1);
-                    auto angle = std::atan2(diff.y, diff.x);
-                    auto delta = angle - fields->m_lastAngle;
-
-                    while (delta > M_PI) {
-                        delta -= 2.f * M_PI;
-                    }
-
-                    while (delta < -M_PI) {
-                        delta += 2.f * M_PI;
-                    }
-
-                    fields->m_lastAngle = angle;
-                    CanvasRotate::get()->m_rotationNode->updateCanvasRotation(CC_RADIANS_TO_DEGREES(delta));
-                }
-                return;
-            }
-        }
-    }
-    if (!fields->m_isPinching) {
-        next(touch);
-    }
-}*/
-
-/*void InputEditorUI::onTouchEnded(CCTouch* touch, geode::Function<void(CCTouch* touch)> next) {
-    auto fields = m_fields.self();
-
-    if (fields->m_inGizmo) {
-        fields->m_touchedGizmoChild->ccTouchEnded(touch, nullptr);
-        fields->m_inGizmo = false;
-        fields->m_touchedGizmoChild = nullptr;
-        fields->m_activeGizmoTouch = nullptr;
-        return;
-    }
-
-    if (tinker::utils::settings::get<bool, "pinch-to-zoom">()) {
-        if (fields->m_touch1 == touch) {
-            fields->m_touch1 = fields->m_touch2;
-            fields->m_touch2 = nullptr;
-        }
-        if (fields->m_touch2 == touch) {
-            fields->m_touch2 = nullptr;
-        }
-
-        if (!fields->m_touch1 && !fields->m_touch2) {
-            fields->m_isPinching = false;
-        }
-    }
-
-    next(touch);
-}
-
-void InputEditorUI::onTouchCancelled(CCTouch* touch, geode::Function<void(CCTouch* touch)> next) {
-    auto fields = m_fields.self();
-
-    if (fields->m_inGizmo) {
-        fields->m_touchedGizmoChild->ccTouchCancelled(touch, nullptr);
-        fields->m_inGizmo = false;
-        fields->m_touchedGizmoChild = nullptr;
-        fields->m_activeGizmoTouch = nullptr;
-        return;
-    }
-
-    onTouchEnded(touch, std::move(next));
-}*/
-
 void InputEditorUI::onPause(cocos2d::CCObject* sender) {
-    if (!m_fields->m_blockPause) {
+    auto fields = &EditorFields::get()->input;
+
+    if (!fields->m_blockPause) {
         EditorUI::onPause(sender);
     }
 }
 
 void InputEditorUI::blockPause() {
-    m_fields->m_blockPause = true;
+    auto fields = &EditorFields::get()->input;
+
+    fields->m_blockPause = true;
 }
 
 void InputEditorUI::unblockPause() {
     runAction(CallFuncExt::create([this] {
-        m_fields->m_blockPause = false;
+        auto fields = &EditorFields::get()->input;
+        fields->m_blockPause = false;
     }));
 }
 
 bool InputEditorUI::hasActiveAlerts() {
-    return m_fields->m_activeAlerts.size() > 0;
+    auto fields = &EditorFields::get()->input;
+    return fields->m_activeAlerts.size() > 0;
 }
 
 void InputEditorPauseLayer::customSetup() {

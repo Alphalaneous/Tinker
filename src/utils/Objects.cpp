@@ -4,6 +4,7 @@
 #include <Geode/cocos/sprite_nodes/CCSprite.h>
 #include <Geode/utils/function.hpp>
 #include "MainHooks.hpp"
+#include "modules/OptimizedLoading.hpp"
 #include "utils/Constants.hpp"
 #include "utils/UI.hpp"
 #include <Geode/binding/GJBaseGameLayer.hpp>
@@ -282,24 +283,11 @@ void updateCreateButtonColor(cocos2d::CCNode* btn, int color1ID, int color2ID, c
 void forEachObject(geode::Function<void(GameObject*)> callback) {
     auto gjbgl = GJBaseGameLayer::get();
 
-    int count = gjbgl->m_sections.empty() ? -1 : gjbgl->m_sections.size();
-    for (int i = gjbgl->m_leftSectionIndex; i <= gjbgl->m_rightSectionIndex && i < count; ++i) {
-        auto leftSection = gjbgl->m_sections[i];
-        if (!leftSection) continue;
+    for (int i = 0; i < gjbgl->m_activeObjectsCount; i++) {
+        auto obj = gjbgl->m_activeObjects[i];
+        if (!obj) continue;
 
-        auto leftSectionSize = leftSection->size();
-        for (int j = gjbgl->m_bottomSectionIndex; j <= gjbgl->m_topSectionIndex && j < leftSectionSize; ++j) {
-            auto section = leftSection->at(j);
-            if (!section) continue;
-
-            auto sectionSize = gjbgl->m_sectionSizes[i]->at(j);
-            for (int k = 0; k < sectionSize; ++k) {
-                auto obj = section->at(k);
-                if (!obj) continue;
-
-                callback(obj);
-            }
-        }
+        callback(obj);
     }
 }
 
@@ -568,7 +556,7 @@ void moveCameraToObjects(cocos2d::CCArray* objects, bool showCircle) {
     moveCameraToPos(center, showCircle);
 }
 
-void parseObjectString(ZStringView str, std::vector<std::string>& values, std::vector<void*>& exists, void* marker) {
+void parseObjectString(std::string_view str, std::vector<std::string>& values, std::vector<void*>& exists, void* marker) {
     if (str.empty() || str.find(',') == std::string::npos) return;
 
     bool isKey = true;
@@ -588,13 +576,12 @@ void parseObjectString(ZStringView str, std::vector<std::string>& values, std::v
 
 cocos2d::CCArray* createObjectsFromString(std::string const& str) {
     if (str == " " || str.empty()) return nullptr;
-    auto editorUI = EditorUI::get();
-
+    auto editorUI = MainEditorUI::get();
     auto created = CCArray::create();
 
     std::vector<std::string> values{606};
     std::vector<void*> exists{606};
-    auto objects = geode::utils::string::split(str, ";");
+    auto objects = geode::utils::string::splitView(str, ";");
 
     for (const auto& obj : objects) {
         std::fill(exists.begin(), exists.end(), nullptr);
@@ -602,6 +589,7 @@ cocos2d::CCArray* createObjectsFromString(std::string const& str) {
         parseObjectString(obj, values, exists, editorUI->m_editorLayer);
 
         auto object = GameObject::objectFromVector(values, exists, editorUI->m_editorLayer, false);
+        
         if (object) {
             object->setVisible(false);
             editorUI->m_editorLayer->addToSection(object);
@@ -622,10 +610,11 @@ cocos2d::CCSprite* spriteFromObjectString(std::string str, bool absoluteCenter, 
     
     auto sprite = CCSprite::create();
     auto created = createObjectsFromString(str);
+
     auto settings = editorUI->m_editorLayer->m_levelSettings;
 
     if (useGroup && group && created->count() != 0) {
-        for (unsigned int i = 0; i < created->count() && i < group->count(); i++) {
+        for (int i = 0; i < created->count() && i < group->count(); i++) {
             auto source = group->asExt<GameObject*>()[i];
             auto object = created->asExt<GameObject*>()[i];
 

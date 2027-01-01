@@ -1,5 +1,4 @@
 #include "nodes/ScaleSlider.hpp"
-#include "Geode/loader/Log.hpp"
 #include "modules/ImprovedControls.hpp"
 
 using namespace geode::prelude;

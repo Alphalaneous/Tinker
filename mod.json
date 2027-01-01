@@ -8,7 +8,7 @@
 	},
 	"id": "alphalaneous.tinker",
 	"name": "Tinker",
-	"version": "v1.2.1",
+	"version": "v1.2.2",
 	"developer": "Alphalaneous",
 	"description": "Editor Revamped",
 	"dependencies": {
@@ -38,7 +38,10 @@
 		}
 	},
 	"incompatibilities": {
-		"hjfod.betteredit": ">=v6.0.0"
+		"hjfod.betteredit": ">=v6.0.0",
+		"jade.lite": ">=v1.3.1",
+		"jade.coedit": ">=v1.0.7",
+		"editool.axon": ">=v1.0.0"
 	},
 	"resources": {
 		"sprites": [
@@ -335,6 +338,12 @@
 			"name": "Editor Touch Fix",
 			"description": "Fix editor touch not working if you are dragging while pressing playtest."
 		},
+		"FixCulling-enabled": {
+			"type": "bool",
+			"default": true,
+			"name": "Fix Object Culling",
+			"description": "Fix objects being culled when they should still be visible (such as when zooming in very far)."
+		},
 		"FixExpandingCircleSize-enabled": {
 			"type": "bool",
 			"default": true,
@@ -465,6 +474,14 @@
 			"default": true,
 			"name": "Music Camera Lock Button",
 			"description": "Lock the camera to the music line when playback is active with a toggle."
+		},
+		"OptimizedLoading-enabled": {
+			"type": "bool",
+			"default": false,
+			"name": "Optimized Loading (Experimental)",
+			"description": "Speed up loading into the editor. (Experimental, can break, be careful)",
+			"enable-if": "saved:wip-features",
+			"enable-if-description": "This feature is not complete yet and is coming in a future update."
 		},
 		"PlaytestConfirmation-enabled": {
 			"type": "bool",

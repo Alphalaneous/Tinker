@@ -39,39 +39,6 @@ class $modify(InputEditorUI, EditorUI) {
         }
     }
 
-    struct Fields {
-        std::set<cocos2d::CCNode*> m_activeAlerts{};
-        std::set<geode::TextInput*> m_textInputs{};
-        std::set<CCTextInputNode*> m_allTextInputs{};
-        std::set<geode::TextInput*> m_allGeodeTextInputs{};
-
-        cocos2d::CCPoint m_startSwipe{};
-        cocos2d::CCPoint m_scroll{};
-
-        bool m_blockPause = false;
-
-        float m_speedScale = false;
-
-        geode::Ref<cocos2d::CCTouch> m_touch1 = nullptr;
-        geode::Ref<cocos2d::CCTouch> m_touch2 = nullptr;
-
-        float m_initialDistance = 0.f;
-        float m_initialScale = 1.f;
-        cocos2d::CCPoint m_touchMidPoint{};
-
-        bool m_isPinching = false;
-        float m_lastAngle = 0.f;
-
-        bool m_inGizmo = false;
-        cocos2d::CCTargetedTouchDelegate* m_touchedGizmoChild = nullptr;
-        GameObject* m_activeGizmoTouch = nullptr;
-
-        float m_zoomVelocity = 0.f;
-        bool m_zoomDecayActive = false;
-
-        bool m_swipeActive = false;
-    };
-
     static bool isEnabled() {
         return true;
     }
@@ -93,8 +60,6 @@ class $modify(InputEditorUI, EditorUI) {
     void removeActiveInput(geode::TextInput* input);
 
     bool hasActiveAlerts();
-
-    bool tryCancelGizmo(cocos2d::CCTouch* touch);
 
     bool handleAction(int action, bool down, double timestamp);
 

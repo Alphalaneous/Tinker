@@ -93,6 +93,7 @@ bool UISEditorUI::init(LevelEditorLayer* editorLayer) {
     if (!EditorUI::init(editorLayer)) return false;
 
     addOnEnterCallback([] {
+        UIScaling::get()->populateNodes();
         UIScaling::get()->m_uiScaleStarted = true;
         UIScaling::get()->setScaling();
     });
@@ -215,6 +216,32 @@ void UIScaling::setPauseScaling() {
     PauseUIScaleUpdated().send(pauseLayer, scale);
 }
 
+void UIScaling::populateNodes() {
+    auto editor = getEditor();
+
+    m_nodes.settingsMenu = editor->getChildByID("settings-menu");
+    m_nodes.undoMenu = editor->getChildByID("undo-menu");
+    m_nodes.showUIMenu = editor->getChildByID("show-ui-menu");
+    m_nodes.editorButtonsMenu = editor->getChildByID("editor-buttons-menu");
+    m_nodes.layerMenu = editor->getChildByID("layer-menu");
+    m_nodes.lockLayerMenu = editor->getChildByID("lock-layer-menu");
+    m_nodes.playtestMenu = editor->getChildByID("playtest-menu");
+    m_nodes.playbackMenu = editor->getChildByID("playback-menu");
+    m_nodes.zoomMenu = editor->getChildByID("zoom-menu");
+    m_nodes.linkMenu = editor->getChildByID("link-menu");
+    m_nodes.toolbarBackground = editor->getChildByID("background-sprite");
+    m_nodes.spacerLineLeft = editor->getChildByID("spacer-line-left");
+    m_nodes.spacerLineRight = editor->getChildByID("spacer-line-right");
+    m_nodes.toolbarCategoriesMenu = editor->getChildByID("toolbar-categories-menu");
+    m_nodes.toolbarTogglesMenu = editor->getChildByID("toolbar-toggles-menu");
+
+    m_nodes.startPositionViewerMenu = editor->getChildByID("d050.startpositionviewer/start-pos-viewer-menu");
+    m_nodes.objectGroupsRowMenu = editor->getChildByID("razoom.object_groups/row_menu");
+    m_nodes.objectGroupsGotoMenu = editor->getChildByID("razoom.object_groups/goto_obj_menu");
+    m_nodes.objectGroupsToggleMenu = editor->getChildByID("razoom.object_groups/toggle_menu");
+    m_nodes.namedEditorLayersMenu = editor->getChildByID("razoom.named_editor_layers/menu");
+}
+
 void UIScaling::setScaling() {
     auto timestamp = Timestamp("UIScaling::setScaling");
 
@@ -222,28 +249,6 @@ void UIScaling::setScaling() {
 
     auto winSize = CCDirector::get()->getWinSize();
     auto editor = getEditor();
-
-    auto settingsMenu = editor->getChildByID("settings-menu");
-    auto undoMenu = editor->getChildByID("undo-menu");
-    auto showUIMenu = editor->getChildByID("show-ui-menu");
-    auto editorButtonsMenu = editor->getChildByID("editor-buttons-menu");
-    auto layerMenu = editor->getChildByID("layer-menu");
-    auto lockLayerMenu = editor->getChildByID("lock-layer-menu");
-    auto playtestMenu = editor->getChildByID("playtest-menu");
-    auto playbackMenu = editor->getChildByID("playback-menu");
-    auto zoomMenu = editor->getChildByID("zoom-menu");
-    auto linkMenu = editor->getChildByID("link-menu");
-    auto toolbarBackground = editor->getChildByID("background-sprite");
-    auto spacerLineLeft = editor->getChildByID("spacer-line-left");
-    auto spacerLineRight = editor->getChildByID("spacer-line-right");
-    auto toolbarCategoriesMenu = editor->getChildByID("toolbar-categories-menu");
-    auto toolbarTogglesMenu = editor->getChildByID("toolbar-toggles-menu");
-
-    auto startPositionViewerMenu = editor->getChildByID("d050.startpositionviewer/start-pos-viewer-menu");
-    auto objectGroupsRowMenu = editor->getChildByID("razoom.object_groups/row_menu");
-    auto objectGroupsGotoMenu = editor->getChildByID("razoom.object_groups/goto_obj_menu");
-    auto objectGroupsToggleMenu = editor->getChildByID("razoom.object_groups/toggle_menu");
-    auto namedEditorLayersMenu = editor->getChildByID("razoom.named_editor_layers/menu");
 
     float toolbarOffset = 0.f;
     if (StatusBar::isEnabled() && m_scaleToolbar && m_scale <= 0.9f) {
@@ -262,26 +267,34 @@ void UIScaling::setScaling() {
     
     float availableRightWidth = 185.f;
     float availableLeftWidth = 185.f;
-    if (editor->m_positionSlider) {
+    if (editor->m_positionSlider && m_nodes.undoMenu) {
+        auto undoMenu = m_nodes.undoMenu.lock();
+
         availableRightWidth = (winSize.width - editor->m_positionSlider->boundingBox().getMaxX()) / m_scale;
         availableLeftWidth = (editor->m_positionSlider->boundingBox().getMinX() - undoMenu->boundingBox().getMinX() - 5.f * m_scale) / m_scale;
     }
 
-    if (settingsMenu) {
+    if (m_nodes.settingsMenu) {
+        auto settingsMenu = m_nodes.settingsMenu.lock();
+
         settingsMenu->setScale(m_scale);
         settingsMenu->setPosition(CCPoint{winSize.width - 1.f * m_scale, winSize.height - 0.5f * m_scale} - getSafeOffset());
         settingsMenu->setContentWidth(availableRightWidth);
         settingsMenu->updateLayout();
     }
 
-    if (undoMenu) {
+    if (m_nodes.undoMenu) {
+        auto undoMenu = m_nodes.undoMenu.lock();
+
         undoMenu->setScale(m_scale);
         undoMenu->setPosition(CCPoint{6.f * m_scale, winSize.height} + getSafeOffset());
         undoMenu->setContentWidth(availableLeftWidth);
         undoMenu->updateLayout();
     }
 
-    if (showUIMenu) {
+    if (m_nodes.showUIMenu) {
+        auto showUIMenu = m_nodes.showUIMenu.lock();
+
         showUIMenu->setScale(m_scale);
         showUIMenu->setPosition(CCPoint{6.f * m_scale, winSize.height} + getSafeOffset());
         showUIMenu->setContentWidth(availableLeftWidth);
@@ -296,15 +309,21 @@ void UIScaling::setScaling() {
     auto toolbar = tinker::utils::ui::getToolbarHeight(false);
     float center = winSize.height / 2.f + toolbar / 2.f + toolbarOffset / 2.f;
 
-    if (editorButtonsMenu) {
+    if (m_nodes.editorButtonsMenu) {
+        auto editorButtonsMenu = m_nodes.editorButtonsMenu.lock();
+
         editorButtonsMenu->setScale(rightSideScale);
         editorButtonsMenu->setPosition(CCPoint{winSize.width - 4.f * m_scale, center + editorButtonsMenu->getScaledContentHeight() / 2.f + 1.5f * m_scale} - getSafeOffset());
 
-        if (layerMenu) {
+        if (m_nodes.layerMenu) {
+            auto layerMenu = m_nodes.layerMenu.lock();
+
             layerMenu->setScale(rightSideScale);
             layerMenu->setPosition(CCPoint{winSize.width - layerMenu->getScaledContentWidth() / 2.f - 6.f * m_scale, editorButtonsMenu->boundingBox().getMinY() - layerMenu->getScaledContentHeight() / 2.f - 2.f * m_scale} - getSafeOffset());
             
-            if (lockLayerMenu) {
+            if (m_nodes.lockLayerMenu) {
+                auto lockLayerMenu = m_nodes.lockLayerMenu.lock();
+
                 lockLayerMenu->setScale(rightSideScale);
                 lockLayerMenu->setPosition(layerMenu->getPosition());
             }
@@ -318,15 +337,19 @@ void UIScaling::setScaling() {
                 }
             }
 
-            if (namedEditorLayersMenu) {
+            if (m_nodes.namedEditorLayersMenu) {
+                auto namedEditorLayersMenu = m_nodes.namedEditorLayersMenu.lock();
+
                 namedEditorLayersMenu->setScale(rightSideScale);
                 namedEditorLayersMenu->setPosition(CCPoint{winSize.width - 6.f * m_scale, layerMenu->getPositionY() - layerMenu->getScaledContentHeight() / 2.f - namedEditorLayersMenu->getScaledContentHeight() / 2.f - 2.f * m_scale} - getSafeOffset());
             }
         }
     }
 
-    if (undoMenu) {
-        if (playbackMenu) {
+    if (m_nodes.undoMenu) {
+        if (m_nodes.playbackMenu) {
+            auto playbackMenu = m_nodes.playbackMenu.lock();
+
             playbackMenu->setScale(m_scale);
             playbackMenu->setPosition(CCPoint{6.f * m_scale, center + playbackMenu->getScaledContentHeight() / 2.f + 48.f * m_scale} + getSafeOffset());
             playbackMenu->setContentSize({availableLeftWidth, 50.f});
@@ -337,8 +360,12 @@ void UIScaling::setScaling() {
         }
     }
 
-    if (playbackMenu) {
-        if (playtestMenu) {
+    if (m_nodes.playbackMenu) {
+        auto playbackMenu = m_nodes.playbackMenu.lock();
+
+        if (m_nodes.playtestMenu) {
+            auto playtestMenu = m_nodes.playtestMenu.lock();
+
             playtestMenu->setScale(m_scale);
             playtestMenu->setPosition(CCPoint{playbackMenu->getPositionX(), playbackMenu->boundingBox().getMinY() - 5.5f * m_scale});
             playtestMenu->setContentSize({availableLeftWidth, 50.f});
@@ -349,18 +376,27 @@ void UIScaling::setScaling() {
         }
     }
 
-    if (playtestMenu && playbackMenu) {
-        if (zoomMenu) {
+    if (m_nodes.playtestMenu && m_nodes.playbackMenu) {
+        auto playbackMenu = m_nodes.playbackMenu.lock();
+        auto playtestMenu = m_nodes.playtestMenu.lock();
+
+        if (m_nodes.zoomMenu) {
+            auto zoomMenu = m_nodes.zoomMenu.lock();
+
             zoomMenu->setScale(m_scale);
             zoomMenu->updateLayout();
             zoomMenu->setPosition(CCPoint{playbackMenu->getPositionX() + 19.f * m_scale - zoomMenu->getScaledContentWidth() / 2.f, playtestMenu->boundingBox().getMinY() - 9.5f * m_scale});
         }
     }
 
-    if (linkMenu) {
+    if (m_nodes.linkMenu) {
+        auto linkMenu = m_nodes.linkMenu.lock();
+
         linkMenu->setScale(m_scale);
 
-        if (zoomMenu) {
+        if (m_nodes.zoomMenu) {
+            auto zoomMenu = m_nodes.zoomMenu.lock();
+
             linkMenu->setPosition({zoomMenu->boundingBox().getMaxX() + 6.f * m_scale, zoomMenu->boundingBox().getMidY()});
         }
     }
@@ -368,7 +404,9 @@ void UIScaling::setScaling() {
     float toolbarScale = m_scaleToolbar ? m_scale : 1;
     editor->m_toolbarHeight = tinker::constants::ToolbarHeight * toolbarScale;
 
-    if (toolbarBackground) {
+    if (m_nodes.toolbarBackground) {
+        auto toolbarBackground = m_nodes.toolbarBackground.lock();
+
         toolbarBackground->setScaleY(toolbarScale);
         toolbarBackground->setPosition({-1.f, -1.f});
     }
@@ -379,44 +417,61 @@ void UIScaling::setScaling() {
         editor->m_tabsMenu->setPosition({winSize.width / 2.f, editor->m_toolbarHeight - 1.f});
     }
 
-    if (toolbarCategoriesMenu) {
+    if (m_nodes.toolbarCategoriesMenu) {
+        auto toolbarCategoriesMenu = m_nodes.toolbarCategoriesMenu.lock();
+
         toolbarCategoriesMenu->setScale(toolbarScale);
 
         toolbarCategoriesMenu->setPosition(CCPoint{2.f * toolbarScale, 0.1f * toolbarScale} + getSafeOffset());
         toolbarCategoriesMenu->setZOrder(12);
 
-        if (spacerLineLeft) {
+        if (m_nodes.spacerLineLeft) {
+            auto spacerLineLeft = m_nodes.spacerLineLeft.lock();
+
             spacerLineLeft->setZOrder(11);
             spacerLineLeft->setScale(toolbarScale);
             spacerLineLeft->setPosition({toolbarCategoriesMenu->boundingBox().getMaxX() + 3.f * toolbarScale, 6.5f * toolbarScale + spacerLineLeft->getScaledContentHeight() / 2.f});
         }
 
-        if (objectGroupsGotoMenu) {
+        if (m_nodes.objectGroupsGotoMenu) {
+            auto objectGroupsGotoMenu = m_nodes.objectGroupsGotoMenu.lock();
+
             objectGroupsGotoMenu->setScale(toolbarScale);
             objectGroupsGotoMenu->setPosition({toolbarCategoriesMenu->boundingBox().getMaxX() + 3.f * toolbarScale + 2.f * toolbarScale, 2.5f * toolbarScale});
         }
     }
 
-    if (toolbarTogglesMenu) {
+    if (m_nodes.toolbarTogglesMenu) {
+        auto toolbarTogglesMenu = m_nodes.toolbarTogglesMenu.lock();
+
         toolbarTogglesMenu->setScale(toolbarScale);
         toolbarTogglesMenu->setPosition(CCPoint{winSize.width - 2.f * toolbarScale, 0.1f * toolbarScale} - getSafeOffset());
         toolbarTogglesMenu->setZOrder(12);
 
-        if (spacerLineRight) {
+        if (m_nodes.spacerLineRight) {
+            auto spacerLineRight = m_nodes.spacerLineRight.lock();
+
             spacerLineRight->setZOrder(11);
             spacerLineRight->setScale(toolbarScale);
             spacerLineRight->setPosition({toolbarTogglesMenu->boundingBox().getMinX() - 3.f * toolbarScale, 6.5f * toolbarScale + spacerLineRight->getScaledContentHeight() / 2.f});
         }
 
-        if (objectGroupsToggleMenu) {
+        if (m_nodes.objectGroupsToggleMenu) {
+            auto objectGroupsToggleMenu = m_nodes.objectGroupsToggleMenu.lock();
+
             objectGroupsToggleMenu->setScale(toolbarScale);
             objectGroupsToggleMenu->setPosition({toolbarTogglesMenu->boundingBox().getMinX() - 5.f * toolbarScale, 2.5f * toolbarScale});
         }
     }
 
-    if (startPositionViewerMenu) {
+    if (m_nodes.startPositionViewerMenu) {
+        auto startPositionViewerMenu = m_nodes.startPositionViewerMenu.lock();
+
         startPositionViewerMenu->setScale(m_scale);
-        if (playtestMenu && playbackMenu) {
+        if (m_nodes.playtestMenu && m_nodes.playbackMenu) {
+            auto playtestMenu = m_nodes.playtestMenu.lock();
+            auto playbackMenu = m_nodes.playbackMenu.lock();
+
             startPositionViewerMenu->setPosition({playtestMenu->boundingBox().getMinX() + 41.f * m_scale, playtestMenu->getPositionY() + 2.f * m_scale});
         }
     }
@@ -424,20 +479,21 @@ void UIScaling::setScaling() {
     auto size = alpha::editor_tabs::EditorTab::getAvailableSize();
     size.width /= toolbarScale;
 
-    for (auto c : editor->getChildrenExt()) {
-        if (auto bar = typeinfo_cast<EditButtonBar*>(c)) {
-            bar->setScale(toolbarScale);
-            bar->setContentSize(size);
-            float y = 0.f;
-            if (StatusBar::isEnabled()) {
-                y = StatusBar::get()->m_toolbarOffset;
-            }
-
-            bar->setPositionY(y);
+    for (auto& tab : alpha::editor_tabs::getAllTabs()) {
+        auto node = tab->getNode();
+        node->setScale(toolbarScale);
+        node->setContentSize(size);
+        float y = 0.f;
+        if (StatusBar::isEnabled()) {
+            y = StatusBar::get()->m_toolbarOffset;
         }
+
+        node->setPositionY(y);
     }
 
-    if (objectGroupsRowMenu) {
+    if (m_nodes.objectGroupsRowMenu) {
+        auto objectGroupsRowMenu = m_nodes.objectGroupsRowMenu.lock();
+
         objectGroupsRowMenu->setScale(0.561f * m_scale);
         objectGroupsRowMenu->setPositionY(editor->m_toolbarHeight + 20.f * m_scale);
     }

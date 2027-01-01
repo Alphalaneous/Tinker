@@ -1,8 +1,8 @@
 #pragma once
 
-#include "alphalaneous.alphas-ui-pack/touch/Touch.hpp"
 #include "module/Module.hpp"
-#include <Geode/modify/LevelEditorLayer.hpp>
+#include <Geode/modify/EditorUI.hpp>
+#include <alphalaneous.alphas-ui-pack/touch/Touch.hpp>
 
 class $module(ObjectAlignment) {
     struct SnapEdge {
@@ -31,8 +31,6 @@ class $module(ObjectAlignment) {
     SnapEdge m_closestEdges{};
 };
 
-class $modify(OALevelEditorLayer, LevelEditorLayer) {
-    $registerHooks(ObjectAlignment)
-
+class $modify(OAEditorUI, EditorUI) {
     void updateAlignmentDraw(float dt);
 };

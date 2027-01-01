@@ -5,19 +5,17 @@
 
 class $module(EditTools) {
     void onEditor();
+
+    geode::Ref<CCMenuItemSpriteExtra> m_centerCameraButton = nullptr;
+    geode::Ref<CCMenuItemSpriteExtra> m_centerObjectButton = nullptr;
+    geode::Ref<CCMenuItemSpriteExtra> m_lockFlipPosButton = nullptr;
+
+    bool m_flipPosLocked = false;
+    bool m_isFlipping = false;
 };
 
 class $modify(ETEditorUI, EditorUI) {
     $registerHooks(EditTools)
-
-    struct Fields {
-        geode::Ref<CCMenuItemSpriteExtra> m_centerCameraButton = nullptr;
-        geode::Ref<CCMenuItemSpriteExtra> m_centerObjectButton = nullptr;
-        geode::Ref<CCMenuItemSpriteExtra> m_lockFlipPosButton = nullptr;
-
-        bool m_flipPosLocked = false;
-        bool m_isFlipping = false;
-    };
 
     void objectMoved(GameObject* object);
     void moveObjects(cocos2d::CCArray* objects, cocos2d::CCPoint deltaPos);

@@ -5,6 +5,7 @@
 #include "utils/UI.hpp"
 #include "utils/Constants.hpp"
 #include "nodes/ColorVisualButton.hpp"
+#include <Geode/binding/EditorUI.hpp>
 #include <alphalaneous.editortab_api/API.hpp>
 
 using namespace geode::prelude;
@@ -17,6 +18,8 @@ bool LiveColors::onToggled(bool state) {
         updateUI(UIScaling::getScale());
     }
     else {
+        auto editor = getEditor();
+
         if (m_colorsMenu) {
             m_colorsMenu->removeFromParent();
             m_colorsMenu = nullptr;
@@ -24,12 +27,14 @@ bool LiveColors::onToggled(bool state) {
         m_buttons.clear();
         removeEventListener("ui-scale");
         removeEventListener("show-ui");
-        getEditorLayer()->unschedule(schedule_selector(LCLevelEditorLayer::checkColors));
+        editor->unschedule(schedule_selector(LCEditorUI::checkColors));
     }
     return true;
 }
 
 void LiveColors::onEditor() {
+    auto editor = getEditor();
+
     m_colorsMenu = CCMenu::create();
     m_colorsMenu->ignoreAnchorPointForPosition(false);
     m_colorsMenu->setAnchorPoint({0.5f, 0.f});
@@ -44,9 +49,9 @@ void LiveColors::onEditor() {
     auto winSize = CCDirector::get()->getWinSize();
     m_colorsMenu->setPositionX(winSize.width / 2.f);
 
-    getEditor()->addChild(m_colorsMenu);
+    editor->addChild(m_colorsMenu);
 
-    getEditorLayer()->schedule(schedule_selector(LCLevelEditorLayer::checkColors), 1.f / 60.f);
+    editor->schedule(schedule_selector(LCEditorUI::checkColors), 1.f / 60.f);
 
     addEventListener("ui-scale", UIScaleUpdated(), [this] (float scale, bool scaleToolbars) {
         updateUI(scale);
@@ -98,7 +103,7 @@ void LiveColors::showMenu(bool show) {
     m_colorsMenu->setVisible(show);
 }
 
-void LCLevelEditorLayer::checkColors(float dt) {
+void LCEditorUI::checkColors(float dt) {
     std::set<int> activeColors;
 
     using namespace tinker::constants::color_channels;
@@ -110,9 +115,9 @@ void LCLevelEditorLayer::checkColors(float dt) {
     }
 
     tinker::utils::objects::forEachObject([&activeColors, this](GameObject* object) {
-        if (m_currentLayer != -1 
-            && object->m_editorLayer != m_currentLayer 
-            && object->m_editorLayer2 != m_currentLayer) return;
+        if (m_editorLayer->m_currentLayer != -1 
+            && object->m_editorLayer != m_editorLayer->m_currentLayer 
+            && object->m_editorLayer2 != m_editorLayer->m_currentLayer) return;
 
         if (auto base = object->m_baseColor) {
             int id = base->m_colorID == 0 ? base->m_defaultColorID : base->m_colorID;
@@ -125,7 +130,7 @@ void LCLevelEditorLayer::checkColors(float dt) {
     });
 
     int count = 0;
-    for (auto action : m_effectManager->m_colorActionSpriteVector) {
+    for (auto action : m_editorLayer->m_effectManager->m_colorActionSpriteVector) {
         static const std::unordered_set<int> invalidColorIDs = {
             PlayerColor1, PlayerColor2, Black, White, Lighter
         };
@@ -145,8 +150,8 @@ void LCLevelEditorLayer::checkColors(float dt) {
 
     float heightOffset = tinker::utils::ui::getToolbarHeight();
 
-    if (m_editorUI->m_tabsMenu && m_editorUI->m_tabsMenu->isVisible()) {
-        heightOffset += m_editorUI->m_tabsMenu->getScaledContentHeight();
+    if (m_tabsMenu && m_tabsMenu->isVisible()) {
+        heightOffset += m_tabsMenu->getScaledContentHeight();
     }
 
     auto hidden = MainEditorUI::get()->m_uiHidden || MainEditorUI::get()->m_editorLayer->m_playbackMode == PlaybackMode::Playing;

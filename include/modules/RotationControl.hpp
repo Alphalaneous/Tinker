@@ -15,15 +15,13 @@ class $module(RotationControl) {
     bool onSettingChanged(std::string_view key, const matjson::Value& value);
     void resetModifiers();
     int getPrecision();
+
+    geode::Ref<CCMenuItemSpriteExtra> m_rotationXYControlsButton = nullptr;
+    geode::Ref<XYRotationControl> m_rotationXYControls = nullptr;
 };
 
 class $modify(RCEditorUI, EditorUI) {
     $registerHooks(RotationControl)
-
-    struct Fields {
-        geode::Ref<CCMenuItemSpriteExtra> m_rotationXYControlsButton = nullptr;
-        geode::Ref<XYRotationControl> m_rotationXYControls = nullptr;
-    };
 
     void resetModifiers();
 

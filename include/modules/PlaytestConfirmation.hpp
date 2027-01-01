@@ -5,14 +5,12 @@
 
 class $module(PlaytestConfirmation) {
     bool onToggled(bool state);
+
+    bool m_doPlaytest = false;
 };
 
 class $modify(PCEditorUI, EditorUI) {
     $registerHooks(PlaytestConfirmation)
-
-    struct Fields {
-        bool m_doPlaytest = false;
-    };
 
     void onPlaytest(cocos2d::CCObject* sender);
 };

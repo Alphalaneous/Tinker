@@ -30,6 +30,10 @@ class $module(CanvasRotate) {
 
     float m_lastPinchAngle = 0.f;
 
+    int m_blockOffsetMove = 0;
+    bool m_editorLoaded = false;
+    bool m_blockCreateRotate = false;
+
     void onEditor();
     void setupStatus();
     bool isLassoActive();
@@ -59,27 +63,20 @@ class $modify(CREditorUI, EditorUI) {
         (void) self.setHookPriorityPre("EditorUI::scrollWheel", geode::Priority::EarlyPre);
     }
 
-    struct Fields {
-        int m_blockOffsetMove = 0;
-        bool m_editorLoaded = false;
-        bool m_blockCreateRotate = false;
-    };
-
     void moveObject(GameObject* object, cocos2d::CCPoint offset);
     void rotateObjects(cocos2d::CCArray* objects, float rotation, cocos2d::CCPoint pivotPoint, bool lock);
     void doPasteObjects(bool withColor);
+    void updateSliderRotation(float dt);
     GameObject* onCreateObject(int id);
 
     GameObject* createObject(int objectID, cocos2d::CCPoint position);
     cocos2d::CCSprite* spriteFromObjectString(std::string str, bool absoluteCenter, bool useGroup, int objLimit, cocos2d::CCArray* objects, cocos2d::CCArray* group, GameObject* groupParent);
-    
 };
 
 class $modify(CRLevelEditorLayer, LevelEditorLayer) {
     $registerHooks(CanvasRotate);
 
     void onStopPlaytest();
-    void updateSliderRotation(float dt);
 };
 
 class $modify(CRCCTextInputNode, CCTextInputNode) {

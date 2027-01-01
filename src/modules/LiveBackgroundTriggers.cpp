@@ -123,4 +123,15 @@ void LBTLevelEditorLayer::addSpecial(GameObject* object) {
     }
 }
 
+void LBTLevelEditorLayer::removeSpecial(GameObject* object) {
+    using namespace tinker::constants::objects;
+
+    if (object && (object->m_objectID == ChangeBackgroundTrigger || object->m_objectID == ChangeGroundTrigger || object->m_objectID == ChangeMiddlegroundTrigger)) {        
+        m_spawnOrderObjects->removeObject(object);
+        m_spawnOrderObjectsChanged = true;
+    }
+
+    LevelEditorLayer::removeSpecial(object);
+}
+
 #endif

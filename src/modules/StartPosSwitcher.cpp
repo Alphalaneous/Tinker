@@ -950,17 +950,17 @@ bool SPSEditorUI::isStartPosTab() {
 }
 
 void SPSEditorUI::onPlaytest(cocos2d::CCObject* sender) {
-    auto fields = m_fields.self();
+    auto module = StartPosSwitcher::get();
     if (isStartPosTab()) {
-        fields->m_dontToggle = true;
+        module->m_dontToggle = true;
     }
     EditorUI::onPlaytest(sender);
-    fields->m_dontToggle = false;
+    module->m_dontToggle = false;
 }
 
 void SPSEditorUI::toggleMode(cocos2d::CCObject* sender) {
-    auto fields = m_fields.self();
-    if (fields->m_dontToggle) return;
+    auto module = StartPosSwitcher::get();
+    if (module->m_dontToggle) return;
     EditorUI::toggleMode(sender);
 }
 
