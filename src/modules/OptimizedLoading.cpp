@@ -1,49 +1,17 @@
 #include "modules/OptimizedLoading.hpp"
-#include "Geode/DefaultInclude.hpp"
-#include "Geode/cocos/base_nodes/CCNode.h"
-#include "Geode/cocos/cocoa/CCGeometry.h"
-#include "Geode/cocos/sprite_nodes/CCSprite.h"
-#include "Geode/cocos/sprite_nodes/CCSpriteFrame.h"
-#include "Geode/cocos/sprite_nodes/CCSpriteFrameCache.h"
-#include "Geode/loader/Dirs.hpp"
-#include "Geode/loader/Formatter.hpp"
-#include "Geode/loader/Log.hpp"
-#include "Geode/platform/windows.hpp"
-#include "Geode/utils/StringBuffer.hpp"
-#include "Geode/utils/ZStringView.hpp"
-#include "Geode/utils/file.hpp"
-#include "Geode/utils/function.hpp"
-#include "Geode/utils/general.hpp"
-#include "Geode/utils/string.hpp"
-#include "ccTypes.h"
-#include "utils/Constants.hpp"
+
+#ifdef OPTIMIZED_LOADING
+
 #include "utils/Mod.hpp"
 #include "utils/Timestamp.hpp"
 #include "utils/Tools.hpp"
-#include <Geode/Enums.hpp>
 #include <Geode/Geode.hpp>
-#include <Geode/binding/CCSpritePlus.hpp>
-#include <Geode/binding/ColorAction.hpp>
-#include <Geode/binding/EffectGameObject.hpp>
-#include <Geode/binding/EnhancedGameObject.hpp>
-#include <Geode/binding/EnhancedTriggerObject.hpp>
-#include <Geode/binding/EnterEffectObject.hpp>
-#include <Geode/binding/GameObject.hpp>
-#include <Geode/binding/GradientTriggerObject.hpp>
-#include <Geode/binding/KeyframeGameObject.hpp>
-#include <Geode/binding/LevelEditorLayer.hpp>
-#include <Geode/binding/RingObject.hpp>
-#include <Geode/binding/StartPosObject.hpp>
-#include <Geode/binding/TriggerControlGameObject.hpp>
 #include <algorithm>
 #include <asp/iter.hpp>
 #include <fmt/format.h>
 #include <matjson.hpp>
 #include <string>
-#include <unordered_map>
-#include <unordered_set>
 #include <Geode/utils/base64.hpp>
-#include <vector>
 
 using namespace geode::prelude;
 
@@ -7469,3 +7437,5 @@ class $modify(LevelEditorLayer) {
         (void) utils::file::writeString(dirs::getGameDir() / "customSpritesSetup.json", objDataJson.dump());
     }
 };*/
+
+#endif

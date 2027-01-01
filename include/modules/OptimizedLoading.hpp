@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Geode/cocos/sprite_nodes/CCSpriteFrame.h"
-#include "ccTypes.h"
+#ifdef OPTIMIZED_LOADING
+
 #include "module/Module.hpp"
 #include <Geode/binding/GameObject.hpp>
 #include <Geode/modify/AdvancedFollowEditObject.hpp>
@@ -548,3 +548,5 @@ class $modify(OLUISettingsGameObject, UISettingsGameObject) {
     
     void customObjectSetup(std::vector<std::string>& values, std::vector<void*>& exists);
 };
+
+#endif
