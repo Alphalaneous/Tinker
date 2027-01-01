@@ -5,7 +5,6 @@
 #include <alphalaneous.level-storage-api/LevelStorageAPI.hpp>
 #include <Geode/utils/base64.hpp>
 #include <matjson.hpp>
-#include "Geode/platform/windows.hpp"
 #include "modules/Gizmos/ColorChannelGizmo.hpp"
 #include "modules/Gizmos/TestGizmo.hpp"
 #include "modules/QuickExtras.hpp"
